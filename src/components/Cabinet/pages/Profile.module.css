@@ -92,14 +92,25 @@
 
 .telegramWidgetSlot {
   min-height: 48px;
-  width: 100%;
-  max-width: 280px;
-  display: flex;
+  width: max-content;
+  max-width: 100%;
+  display: inline-flex;
   align-items: center;
   justify-content: flex-start;
   position: relative;
   overflow: visible;
-  /* iframe виджета остаётся в потоке документа, без fixed-портала */
+  padding: 0;
+  margin: 0;
+  background: transparent !important;
+  box-shadow: none;
+  border: none;
+  /* Не даём Telegram выбрать тёмный chrome виджета */
+  color-scheme: only light;
+}
+
+.telegramWidgetSlot :global(iframe) {
+  background: transparent !important;
+  color-scheme: only light;
 }
 
 .linkStatus {

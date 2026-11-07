@@ -18,13 +18,17 @@ interface TelegramWidgetPortalProps {
   placement?: 'portal' | 'inline';
   /** Пересчёт позиции portal при смене layout (ошибки, анимации и т.п.). */
   layoutKey?: string | number;
+  /** Показывать аватар в кнопке Login Widget (чёрная плашка при dark theme). */
+  userpic?: boolean;
 }
 
 function mountTelegramScript(
   host: HTMLElement,
   authCallbackName: string,
+  userpic: boolean,
 ): () => void {
   host.innerHTML = '';
+  host.style.background = 'transparent';
 
   const script = document.createElement('script');
   script.src = 'https://telegram.org/js/telegram-widget.js?22';
@@ -34,7 +38,7 @@ function mountTelegramScript(
   script.setAttribute('data-radius', '12');
   script.setAttribute('data-onauth', `${authCallbackName}(user)`);
   script.setAttribute('data-request-access', 'write');
-  script.setAttribute('data-userpic', 'true');
+  script.setAttribute('data-userpic', userpic ? 'true' : 'false');
 
   script.onerror = () => {
     console.error('Failed to load Telegram widget');
@@ -53,6 +57,7 @@ export default function TelegramWidgetPortal({
   authCallbackName = 'onTelegramAuth',
   placement = 'portal',
   layoutKey = '',
+  userpic = true,
 }: TelegramWidgetPortalProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -73,8 +78,8 @@ export default function TelegramWidgetPortal({
   // Inline: скрипт прямо в placeholder — следует за вёрсткой
   useEffect(() => {
     if (placement !== 'inline' || !isVisible || !buttonRef.current) return;
-    return mountTelegramScript(buttonRef.current, authCallbackName);
-  }, [placement, isVisible, buttonRef, authCallbackName]);
+    return mountTelegramScript(buttonRef.current, authCallbackName, userpic);
+  }, [placement, isVisible, buttonRef, authCallbackName, userpic]);
 
   // Portal: позиционирование fixed
   useEffect(() => {
@@ -142,8 +147,8 @@ export default function TelegramWidgetPortal({
   // Portal: вставка скрипта в портал-контейнер
   useEffect(() => {
     if (placement !== 'portal' || !containerRef.current || !isVisible) return;
-    return mountTelegramScript(containerRef.current, authCallbackName);
-  }, [placement, isVisible, authCallbackName]);
+    return mountTelegramScript(containerRef.current, authCallbackName, userpic);
+  }, [placement, isVisible, authCallbackName, userpic]);
 
   if (placement === 'inline' || !isVisible) return null;
 

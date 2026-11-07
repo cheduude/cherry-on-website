@@ -320,6 +320,7 @@ const Profile: React.FC = () => {
             isVisible={showTelegramLink}
             authCallbackName="onTelegramLinkAuth"
             placement="inline"
+            userpic={false}
           />
           {linkBusy && <p className={styles.linkStatus}>Привязка…</p>}
         </div>
