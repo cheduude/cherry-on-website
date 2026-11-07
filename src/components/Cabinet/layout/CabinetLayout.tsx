@@ -10,6 +10,7 @@ import {
   User,
   Package,
 } from 'lucide-react';
+import { hasRealEmail } from '../../../lib/accountType';
 
 const CabinetLayout: React.FC = () => {
   const { user, logout } = useAuth();
@@ -33,22 +34,11 @@ const CabinetLayout: React.FC = () => {
   ];
   const visibleNavItems = navItems.filter((item) => item.to !== '/cabinet' || user?.role === 'admin');
 
-  // Определяем, вошёл ли пользователь через Telegram
-  const isTelegramUser = user?.email?.endsWith('@telegram.com') || 
-                          user?.username?.includes('tg') ||
-                          (user?.id && typeof user.id === 'number' && user.id > 100000000);
-
-  // Получаем отображаемое имя (для Telegram показываем username или имя)
+  // Получаем отображаемое имя (email, если реальный; иначе TG/имя)
   const getDisplayName = () => {
     if (!user) return '';
-    
-    if (isTelegramUser) {
-      // Для Telegram показываем username или displayName
-      return user.displayName || user.username || user.name || user.email?.split('@')[0] || 'Пользователь';
-    }
-    
-    // Для обычных пользователей показываем email
-    return user.email || 'Пользователь';
+    if (hasRealEmail(user.email)) return user.email;
+    return user.displayName || user.username || user.name || user.email?.split('@')[0] || 'Пользователь';
   };
 
   // Обновление позиции активной полоски

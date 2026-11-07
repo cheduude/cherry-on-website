@@ -372,7 +372,7 @@ const Auth: React.FC = () => {
       const userRole = userFromServer.role === 'admin' ? 'admin' : 'user';
 
       const user = {
-        id: userData.id,
+        id: userFromServer.user_uuid || userFromServer.id || userData.id,
         name,
         email,
         avatar,
@@ -380,6 +380,7 @@ const Auth: React.FC = () => {
         displayName: userFromServer.displayName || name,
         role: userRole as 'user' | 'admin',
         token: localStorage.getItem('accessToken') || token,
+        tgId: userFromServer.tg_id || userData.id,
       };
 
       await login(user);

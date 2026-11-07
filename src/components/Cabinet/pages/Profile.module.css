@@ -83,6 +83,28 @@
   color: var(--color-text);
 }
 
+.linkHint {
+  margin: 0 0 16px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+}
+
+.telegramWidgetSlot {
+  min-height: 48px;
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.linkStatus {
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
 .form {
   display: flex;
   flex-direction: column;

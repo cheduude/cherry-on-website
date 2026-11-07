@@ -3,6 +3,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import styles from './Services.module.css';
 import { useLenisCleanup } from '../../../hooks/useLenisCleanup';
+import { useAuth } from '../../../hooks/useAuth';
+import { hasTelegramLinked } from '../../../lib/accountType';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -102,13 +104,41 @@ const services = [
 const Services = () => {
   const location = useLocation();
   useLenisCleanup();
+  const { isAuthenticated, user, userId, fetchUserDetails } = useAuth();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [hasAutoOpened, setHasAutoOpened] = useState(false);
   const [certificatePeriodIndex, setCertificatePeriodIndex] = useState(0);
   const [certificateDeviceCount, setCertificateDeviceCount] = useState<typeof CERTIFICATE_DEVICE_COUNTS[number]>(1);
+  const [remoteTgId, setRemoteTgId] = useState<number | null | undefined>(undefined);
 
   const selectedCertificatePrice =
     certificateTariffs[certificatePeriodIndex]?.prices[certificateDeviceCount - 1] ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadTg = async () => {
+      if (!isAuthenticated || !userId) {
+        setRemoteTgId(null);
+        return;
+      }
+      if (hasTelegramLinked(user)) {
+        setRemoteTgId(user?.tgId ?? null);
+        return;
+      }
+      const details = await fetchUserDetails(userId);
+      if (cancelled) return;
+      const raw = details?.tg_id ?? details?.tgId;
+      const tgId = typeof raw === 'number' && raw > 0 ? raw : null;
+      setRemoteTgId(tgId);
+    };
+    void loadTg();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, userId, user, fetchUserDetails]);
+
+  const canPurchaseCertificates =
+    hasTelegramLinked(user) || (typeof remoteTgId === 'number' && remoteTgId > 0);
   
   const isFirstRender = useRef(true);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -451,71 +481,90 @@ const Services = () => {
                       {service.desc}
                     </p>
 
-                    {/* Если это Цифровые Сертификаты — конфигуратор срока и устройств */}
+                    {/* Цифровые сертификаты — покупка только при привязанном Telegram (tg_id) */}
                     {isCertificate ? (
                       <div
                         className={styles.certificateConfig}
                         onClick={(e) => e.stopPropagation()}
                       >
-                        <div className={styles.configFields}>
-                          <label className={styles.configField}>
-                            <span className={styles.configLabel}>Срок</span>
-                            <select
-                              className={styles.configSelect}
-                              value={certificatePeriodIndex}
-                              onChange={(e) => setCertificatePeriodIndex(Number(e.target.value))}
-                              aria-label="Срок сертификата"
+                        {canPurchaseCertificates ? (
+                          <>
+                            <div className={styles.configFields}>
+                              <label className={styles.configField}>
+                                <span className={styles.configLabel}>Срок</span>
+                                <select
+                                  className={styles.configSelect}
+                                  value={certificatePeriodIndex}
+                                  onChange={(e) => setCertificatePeriodIndex(Number(e.target.value))}
+                                  aria-label="Срок сертификата"
+                                >
+                                  {certificateTariffs.map(({ period }, index) => (
+                                    <option key={period} value={index}>
+                                      {period}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+
+                              <label className={styles.configField}>
+                                <span className={styles.configLabel}>Устройства</span>
+                                <select
+                                  className={styles.configSelect}
+                                  value={certificateDeviceCount}
+                                  onChange={(e) =>
+                                    setCertificateDeviceCount(
+                                      Number(e.target.value) as typeof CERTIFICATE_DEVICE_COUNTS[number]
+                                    )
+                                  }
+                                  aria-label="Количество устройств"
+                                >
+                                  {CERTIFICATE_DEVICE_COUNTS.map((count) => (
+                                    <option key={count} value={count}>
+                                      {formatDeviceLabel(count)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </label>
+                            </div>
+
+                            <div className={styles.configPriceBlock} aria-live="polite">
+                              <span className={styles.configPriceLabel}>Стоимость</span>
+                              <span className={styles.configPriceValue}>
+                                {selectedCertificatePrice !== null
+                                  ? `${selectedCertificatePrice.toLocaleString('ru-RU')} ₽`
+                                  : '—'}
+                              </span>
+                            </div>
+
+                            <p className={styles.purchaseNote}>
+                              Покупка и оформление сертификата выполняются в Telegram-боте.
+                            </p>
+                            <a
+                              className={styles.serviceAction}
+                              href={CERTIFICATE_PURCHASE_BOT_URL}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              {certificateTariffs.map(({ period }, index) => (
-                                <option key={period} value={index}>
-                                  {period}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-
-                          <label className={styles.configField}>
-                            <span className={styles.configLabel}>Устройства</span>
-                            <select
-                              className={styles.configSelect}
-                              value={certificateDeviceCount}
-                              onChange={(e) =>
-                                setCertificateDeviceCount(
-                                  Number(e.target.value) as typeof CERTIFICATE_DEVICE_COUNTS[number]
-                                )
-                              }
-                              aria-label="Количество устройств"
+                              Купить сертификат
+                            </a>
+                          </>
+                        ) : (
+                          <div className={styles.certificateGate}>
+                            <p className={styles.purchaseNote}>
+                              {isAuthenticated
+                                ? 'Чтобы купить цифровой сертификат, привяжите Telegram в личном кабинете.'
+                                : 'Чтобы купить цифровой сертификат, войдите в аккаунт и привяжите Telegram.'}
+                            </p>
+                            <Link
+                              className={styles.serviceAction}
+                              to={isAuthenticated ? '/cabinet/profile' : '/auth'}
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              {CERTIFICATE_DEVICE_COUNTS.map((count) => (
-                                <option key={count} value={count}>
-                                  {formatDeviceLabel(count)}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        </div>
-
-                        <div className={styles.configPriceBlock} aria-live="polite">
-                          <span className={styles.configPriceLabel}>Стоимость</span>
-                          <span className={styles.configPriceValue}>
-                            {selectedCertificatePrice !== null
-                              ? `${selectedCertificatePrice.toLocaleString('ru-RU')} ₽`
-                              : '—'}
-                          </span>
-                        </div>
-
-                        <p className={styles.purchaseNote}>
-                          Покупка и оформление сертификата выполняются в Telegram-боте.
-                        </p>
-                        <a
-                          className={styles.serviceAction}
-                          href={CERTIFICATE_PURCHASE_BOT_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          Купить сертификат
-                        </a>
+                              {isAuthenticated ? 'Привязать Telegram' : 'Войти'}
+                            </Link>
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <>

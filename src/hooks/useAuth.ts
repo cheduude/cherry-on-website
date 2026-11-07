@@ -88,15 +88,24 @@ export const useAuth = (): UseAuthReturn => {
           if (savedUser) oldUserData = JSON.parse(savedUser);
         } catch (e) {}
         
+        const tgIdRaw = userData.tg_id ?? userData.tgId ?? (oldUserData as User).tgId;
+        const tgId =
+          typeof tgIdRaw === 'number' && tgIdRaw > 0
+            ? tgIdRaw
+            : typeof tgIdRaw === 'string' && Number(tgIdRaw) > 0
+              ? Number(tgIdRaw)
+              : null;
+
         const updatedUser: User = {
           id: userData.user_uuid || userData.id || userId,
-          email: userData.email || (oldUserData as any).email,
-          name: userData.first_name || userData.name || (oldUserData as any).name || (oldUserData as any).displayName,
-          username: userData.username || (oldUserData as any).username,
-          displayName: userData.first_name || userData.name || (oldUserData as any).displayName || (oldUserData as any).name,
-          avatar: resolveAvatarUrl(userData.photo_url || (oldUserData as any).avatar),
+          email: userData.email || (oldUserData as User).email || '',
+          name: userData.first_name || userData.name || (oldUserData as User).name || (oldUserData as User).displayName,
+          username: userData.username || (oldUserData as User).username,
+          displayName: userData.first_name || userData.name || (oldUserData as User).displayName || (oldUserData as User).name,
+          avatar: resolveAvatarUrl(userData.photo_url || (oldUserData as User).avatar),
           role: userData.roles?.includes('admin') ? 'admin' : 'user',
           token: localStorage.getItem('accessToken') || undefined,
+          tgId,
         };
         
         localStorage.setItem('user', JSON.stringify(updatedUser));

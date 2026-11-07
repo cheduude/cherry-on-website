@@ -1,15 +1,36 @@
 // src/components/Cabinet/pages/Profile.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import styles from './Profile.module.css';
-import api from '../../../lib/api';
 import { useAuth } from '../../../hooks/useAuth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
-import { User, Mail, Lock, KeyRound, CheckCircle, AlertCircle, Calendar, Loader2 } from 'lucide-react';
+import TelegramWidgetPortal from '../../Pages/Auth/TelegramWidgetPortal';
+import {
+  formatLinkingError,
+  linkEmailAndPassword,
+  linkTelegramAccount,
+  type TelegramAuthPayload,
+} from '../../../lib/accountLinking';
+import {
+  hasRealEmail,
+  hasTelegramLinked,
+  needsEmailPasswordLink,
+  needsTelegramLink,
+} from '../../../lib/accountType';
+import {
+  User,
+  Mail,
+  Lock,
+  KeyRound,
+  CheckCircle,
+  AlertCircle,
+  Calendar,
+  Loader2,
+  Send,
+} from 'lucide-react';
 
-// Схема валидации для смены пароля
 const passwordSchema = z.object({
   currentPassword: z.string().min(6, 'Минимум 6 символов'),
   newPassword: z.string().min(6, 'Минимум 6 символов'),
@@ -19,92 +40,195 @@ const passwordSchema = z.object({
   path: ['confirmPassword'],
 });
 
+const linkCredentialsSchema = z.object({
+  email: z.string().email('Некорректный email'),
+  password: z.string().min(6, 'Минимум 6 символов'),
+  confirmPassword: z.string().min(6),
+}).refine(data => data.password === data.confirmPassword, {
+  message: 'Пароли не совпадают',
+  path: ['confirmPassword'],
+});
+
 type PasswordForm = z.infer<typeof passwordSchema>;
+type LinkCredentialsForm = z.infer<typeof linkCredentialsSchema>;
+
+const isTelegramAuthPayload = (value: unknown): value is TelegramAuthPayload => {
+  if (!value || typeof value !== 'object') return false;
+  const data = value as Record<string, unknown>;
+  return typeof data.id === 'number' && typeof data.hash === 'string' && data.auth_date != null;
+};
 
 const Profile: React.FC = () => {
-  const { user, userId, fetchUserDetails } = useAuth();
-  const [userDetails, setUserDetails] = useState<any>(null);
+  const { user, userId, fetchUserDetails, refreshUserData, updateUser } = useAuth();
+  const [userDetails, setUserDetails] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  
-  const { register, handleSubmit, formState: { errors, isSubmitting }, reset } = useForm<PasswordForm>({
+  const [linkBusy, setLinkBusy] = useState(false);
+  const telegramButtonRef = useRef<HTMLDivElement>(null);
+  const linkInProgressRef = useRef(false);
+
+  const passwordForm = useForm<PasswordForm>({
     resolver: zodResolver(passwordSchema),
   });
 
-  // Определяем, вошёл ли пользователь через Telegram
-  const isTelegramUser = user?.email?.endsWith('@telegram.com') || 
-                          user?.username?.includes('tg') ||
-                          (user?.id && typeof user.id === 'number' && user.id > 100000000);
+  const credentialsForm = useForm<LinkCredentialsForm>({
+    resolver: zodResolver(linkCredentialsSchema),
+  });
 
-  useEffect(() => {
-    const loadUserDetails = async () => {
-      if (userId) {
-        setLoading(true);
-        const details = await fetchUserDetails(userId);
-        setUserDetails(details);
-        setLoading(false);
-      } else {
-        setLoading(false);
-      }
-    };
-    loadUserDetails();
+  const accountFlags = {
+    tgId: (userDetails?.tg_id as number | undefined) ?? user?.tgId ?? null,
+    email: (userDetails?.email as string | undefined) ?? user?.email,
+    username: (userDetails?.username as string | undefined) ?? user?.username,
+  };
+
+  const telegramLinked = hasTelegramLinked(accountFlags);
+  const realEmail = hasRealEmail(accountFlags.email);
+  const showTelegramLink = needsTelegramLink(accountFlags);
+  const showEmailPasswordLink = needsEmailPasswordLink(accountFlags);
+
+  const loadUserDetails = useCallback(async () => {
+    if (!userId) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const details = await fetchUserDetails(userId);
+    setUserDetails(details);
+    setLoading(false);
   }, [userId, fetchUserDetails]);
 
-  const onSubmit = async (data: PasswordForm) => {
+  useEffect(() => {
+    void loadUserDetails();
+  }, [loadUserDetails]);
+
+  const flashSuccess = (message: string) => {
+    setSuccess(message);
+    setTimeout(() => setSuccess(null), 4000);
+  };
+
+  const handleTelegramLink = useCallback(async (payload: TelegramAuthPayload) => {
+    if (linkInProgressRef.current) return;
+    linkInProgressRef.current = true;
+    setLinkBusy(true);
+    setError(null);
+
+    try {
+      await linkTelegramAccount(payload);
+      await refreshUserData();
+      await loadUserDetails();
+      updateUser({
+        tgId: payload.id,
+        username: payload.username || user?.username,
+        avatar: payload.photo_url || user?.avatar,
+      });
+      flashSuccess('Telegram успешно привязан');
+    } catch (err) {
+      setError(formatLinkingError(err, 'Не удалось привязать Telegram'));
+    } finally {
+      setLinkBusy(false);
+      linkInProgressRef.current = false;
+    }
+  }, [loadUserDetails, refreshUserData, updateUser, user?.avatar, user?.username]);
+
+  useEffect(() => {
+    if (!showTelegramLink) return;
+
+    const callback = (userData: TelegramAuthPayload) => {
+      void handleTelegramLink(userData);
+    };
+
+    (window as Window & { onTelegramLinkAuth?: (user: TelegramAuthPayload) => void }).onTelegramLinkAuth = callback;
+
+    const handleTelegramMessage = (event: MessageEvent<unknown>) => {
+      const allowedOrigins = [
+        'https://oauth.telegram.org',
+        'https://telegram.org',
+        'https://web.telegram.org',
+      ];
+      if (!allowedOrigins.includes(event.origin) && event.origin !== window.location.origin) return;
+
+      let payload: unknown = event.data;
+      if (typeof payload === 'string') {
+        try {
+          payload = JSON.parse(payload);
+        } catch {
+          return;
+        }
+      }
+      if (typeof payload === 'object' && payload !== null) {
+        const message = payload as Record<string, unknown>;
+        if (message.event === 'auth_result') payload = message.result;
+      }
+      if (isTelegramAuthPayload(payload)) void handleTelegramLink(payload);
+    };
+
+    window.addEventListener('message', handleTelegramMessage);
+    return () => {
+      window.removeEventListener('message', handleTelegramMessage);
+      const w = window as Window & { onTelegramLinkAuth?: (user: TelegramAuthPayload) => void };
+      if (w.onTelegramLinkAuth === callback) delete w.onTelegramLinkAuth;
+    };
+  }, [showTelegramLink, handleTelegramLink]);
+
+  const onChangePassword = async (data: PasswordForm) => {
     setError(null);
     setSuccess(null);
-    
+
     try {
+      const api = (await import('../../../lib/api')).default;
       await api.post('/client/auth/change-password', {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
       });
-      setSuccess('Пароль успешно изменён');
-      reset();
-      
-      setTimeout(() => setSuccess(null), 3000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || 'Ошибка смены пароля');
+      flashSuccess('Пароль успешно изменён');
+      passwordForm.reset();
+    } catch (err: unknown) {
+      const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setError(message || 'Ошибка смены пароля');
     }
   };
 
-  // Формируем отображаемое имя
+  const onLinkCredentials = async (data: LinkCredentialsForm) => {
+    setError(null);
+    setSuccess(null);
+    setLinkBusy(true);
+
+    try {
+      await linkEmailAndPassword({ email: data.email, password: data.password });
+      await refreshUserData();
+      await loadUserDetails();
+      updateUser({ email: data.email.trim() });
+      credentialsForm.reset();
+      flashSuccess('Email и пароль успешно привязаны');
+    } catch (err) {
+      setError(formatLinkingError(err, 'Не удалось привязать email и пароль'));
+    } finally {
+      setLinkBusy(false);
+    }
+  };
+
   const getDisplayName = () => {
-    if (userDetails?.name) return userDetails.name;
-    if (userDetails?.username) return userDetails.username;
+    if (userDetails?.first_name) return String(userDetails.first_name);
+    if (userDetails?.name) return String(userDetails.name);
+    if (userDetails?.username) return String(userDetails.username);
     if (user?.displayName) return user.displayName;
     if (user?.name) return user.name;
     if (user?.username) return user.username;
-    if (user?.email && !isTelegramUser) return user.email;
+    if (realEmail) return accountFlags.email!;
     return 'Пользователь';
   };
 
-  // Форматируем дату регистрации
   const getRegistrationDate = () => {
-    if (userDetails?.created_at) {
-      const date = new Date(userDetails.created_at);
-      return date.toLocaleDateString('ru-RU', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      });
-    }
-    if (userDetails?.registeredAt) {
-      const date = new Date(userDetails.registeredAt);
-      return date.toLocaleDateString('ru-RU', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      });
-    }
-    return 'Нет данных';
-  };
-
-  // Получаем email
-  const getEmail = () => {
-    if (userDetails?.email) return userDetails.email;
-    return user?.email;
+    const raw = userDetails?.created_at || userDetails?.registeredAt;
+    if (!raw) return 'Нет данных';
+    const date = new Date(String(raw));
+    if (Number.isNaN(date.getTime())) return 'Нет данных';
+    return date.toLocaleDateString('ru-RU', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   };
 
   if (loading) {
@@ -120,15 +244,22 @@ const Profile: React.FC = () => {
     <div className={styles.profile}>
       <h1 className={styles.title}>Профиль</h1>
 
+      {(error || success) && (
+        <div className={error ? styles.errorMessage : styles.successMessage}>
+          {error ? <AlertCircle size={16} strokeWidth={1.5} /> : <CheckCircle size={16} strokeWidth={1.5} />}
+          {error || success}
+        </div>
+      )}
+
       <div className={styles.card}>
         <div className={styles.avatarSection}>
           <ResolvedAvatar
-            avatar={userDetails?.avatar || user?.avatar}
+            avatar={(userDetails?.photo_url as string | undefined) || user?.avatar}
             alt="Аватар"
             className={styles.avatar}
           />
         </div>
-        
+
         <div className={styles.infoRow}>
           <span className={styles.label}>
             <User size={16} strokeWidth={1.5} />
@@ -137,101 +268,170 @@ const Profile: React.FC = () => {
           <span>{getDisplayName()}</span>
         </div>
 
-        {!isTelegramUser && (
-          <>
-            <div className={styles.infoRow}>
-              <span className={styles.label}>
-                <Mail size={16} strokeWidth={1.5} />
-                Email
-              </span>
-              <span>{getEmail()}</span>
-            </div>
-            <div className={styles.infoRow}>
-              <span className={styles.label}>
-                <Calendar size={16} strokeWidth={1.5} />
-                Дата регистрации
-              </span>
-              <span>{getRegistrationDate()}</span>
-            </div>
-          </>
-        )}
+        <div className={styles.infoRow}>
+          <span className={styles.label}>
+            <Mail size={16} strokeWidth={1.5} />
+            Email
+          </span>
+          <span>{realEmail ? accountFlags.email : 'Не привязан'}</span>
+        </div>
 
-        
+        <div className={styles.infoRow}>
+          <span className={styles.label}>
+            <Send size={16} strokeWidth={1.5} />
+            Telegram
+          </span>
+          <span>
+            {telegramLinked
+              ? (accountFlags.username ? `@${accountFlags.username}` : `id ${accountFlags.tgId}`)
+              : 'Не привязан'}
+          </span>
+        </div>
+
+        <div className={styles.infoRow}>
+          <span className={styles.label}>
+            <Calendar size={16} strokeWidth={1.5} />
+            Дата регистрации
+          </span>
+          <span>{getRegistrationDate()}</span>
+        </div>
       </div>
 
-      {/* Форма смены пароля — только для локальных аккаунтов */}
-      {!isTelegramUser && (
+      {showTelegramLink && (
         <div className={styles.card}>
-          <h2 className={styles.sectionTitle}>Смена пароля</h2>
-          
-          {error && (
-            <div className={styles.errorMessage}>
-              <AlertCircle size={16} strokeWidth={1.5} />
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className={styles.successMessage}>
-              <CheckCircle size={16} strokeWidth={1.5} />
-              {success}
-            </div>
-          )}
-          
-          <form onSubmit={handleSubmit(onSubmit)} className={styles.form}>
+          <h2 className={styles.sectionTitle}>Привязка Telegram</h2>
+          <p className={styles.linkHint}>
+            Без привязанного Telegram недоступна покупка цифровых сертификатов.
+            Войдите через виджет ниже, чтобы связать аккаунт.
+          </p>
+          <div
+            ref={telegramButtonRef}
+            className={styles.telegramWidgetSlot}
+            aria-busy={linkBusy}
+          />
+          <TelegramWidgetPortal
+            buttonRef={telegramButtonRef}
+            isVisible={showTelegramLink}
+            authCallbackName="onTelegramLinkAuth"
+          />
+          {linkBusy && <p className={styles.linkStatus}>Привязка…</p>}
+        </div>
+      )}
+
+      {showEmailPasswordLink && (
+        <div className={styles.card}>
+          <h2 className={styles.sectionTitle}>Привязка email и пароля</h2>
+          <p className={styles.linkHint}>
+            Добавьте почту и пароль, чтобы входить на сайт не только через Telegram.
+          </p>
+          <form onSubmit={credentialsForm.handleSubmit(onLinkCredentials)} className={styles.form}>
             <div className={styles.field}>
               <label>
-                <KeyRound size={14} strokeWidth={1.5} />
-                Текущий пароль
+                <Mail size={14} strokeWidth={1.5} />
+                Email
               </label>
-              <input 
-                type="password" 
-                {...register('currentPassword')} 
-                disabled={isSubmitting}
-                placeholder="••••••"
+              <input
+                type="email"
+                {...credentialsForm.register('email')}
+                disabled={linkBusy}
+                placeholder="you@example.com"
               />
-              {errors.currentPassword && (
-                <span className={styles.error}>{errors.currentPassword.message}</span>
+              {credentialsForm.formState.errors.email && (
+                <span className={styles.error}>{credentialsForm.formState.errors.email.message}</span>
               )}
             </div>
-            
             <div className={styles.field}>
               <label>
                 <Lock size={14} strokeWidth={1.5} />
-                Новый пароль
+                Пароль
               </label>
-              <input 
-                type="password" 
-                {...register('newPassword')} 
-                disabled={isSubmitting}
+              <input
+                type="password"
+                {...credentialsForm.register('password')}
+                disabled={linkBusy}
                 placeholder="••••••"
               />
-              {errors.newPassword && (
-                <span className={styles.error}>{errors.newPassword.message}</span>
+              {credentialsForm.formState.errors.password && (
+                <span className={styles.error}>{credentialsForm.formState.errors.password.message}</span>
               )}
             </div>
-            
             <div className={styles.field}>
               <label>
                 <Lock size={14} strokeWidth={1.5} />
                 Подтвердите пароль
               </label>
-              <input 
-                type="password" 
-                {...register('confirmPassword')} 
-                disabled={isSubmitting}
+              <input
+                type="password"
+                {...credentialsForm.register('confirmPassword')}
+                disabled={linkBusy}
                 placeholder="••••••"
               />
-              {errors.confirmPassword && (
-                <span className={styles.error}>{errors.confirmPassword.message}</span>
+              {credentialsForm.formState.errors.confirmPassword && (
+                <span className={styles.error}>{credentialsForm.formState.errors.confirmPassword.message}</span>
               )}
             </div>
-            
-            <button 
-              type="submit" 
+            <button type="submit" className={styles.submitButton} disabled={linkBusy}>
+              {linkBusy ? 'Сохранение…' : 'Привязать email и пароль'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {realEmail && (
+        <div className={styles.card}>
+          <h2 className={styles.sectionTitle}>Смена пароля</h2>
+          <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className={styles.form}>
+            <div className={styles.field}>
+              <label>
+                <KeyRound size={14} strokeWidth={1.5} />
+                Текущий пароль
+              </label>
+              <input
+                type="password"
+                {...passwordForm.register('currentPassword')}
+                disabled={passwordForm.formState.isSubmitting}
+                placeholder="••••••"
+              />
+              {passwordForm.formState.errors.currentPassword && (
+                <span className={styles.error}>{passwordForm.formState.errors.currentPassword.message}</span>
+              )}
+            </div>
+            <div className={styles.field}>
+              <label>
+                <Lock size={14} strokeWidth={1.5} />
+                Новый пароль
+              </label>
+              <input
+                type="password"
+                {...passwordForm.register('newPassword')}
+                disabled={passwordForm.formState.isSubmitting}
+                placeholder="••••••"
+              />
+              {passwordForm.formState.errors.newPassword && (
+                <span className={styles.error}>{passwordForm.formState.errors.newPassword.message}</span>
+              )}
+            </div>
+            <div className={styles.field}>
+              <label>
+                <Lock size={14} strokeWidth={1.5} />
+                Подтвердите пароль
+              </label>
+              <input
+                type="password"
+                {...passwordForm.register('confirmPassword')}
+                disabled={passwordForm.formState.isSubmitting}
+                placeholder="••••••"
+              />
+              {passwordForm.formState.errors.confirmPassword && (
+                <span className={styles.error}>{passwordForm.formState.errors.confirmPassword.message}</span>
+              )}
+            </div>
+            <button
+              type="submit"
               className={styles.submitButton}
-              disabled={isSubmitting}
+              disabled={passwordForm.formState.isSubmitting}
             >
-              {isSubmitting ? 'Смена пароля...' : 'Изменить пароль'}
+              {passwordForm.formState.isSubmitting ? 'Смена пароля...' : 'Изменить пароль'}
             </button>
           </form>
         </div>

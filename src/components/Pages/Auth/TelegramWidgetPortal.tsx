@@ -9,11 +9,14 @@ const BOT_USERNAME = 'main_cherryon_bot';
 interface TelegramWidgetPortalProps {
   buttonRef: React.RefObject<HTMLDivElement | null>;
   isVisible: boolean;
+  /** Имя глобального callback для data-onauth (по умолчанию onTelegramAuth). */
+  authCallbackName?: string;
 }
 
 export default function TelegramWidgetPortal({
   buttonRef,
-  isVisible
+  isVisible,
+  authCallbackName = 'onTelegramAuth',
 }: TelegramWidgetPortalProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -115,7 +118,7 @@ export default function TelegramWidgetPortal({
     script.setAttribute('data-telegram-login', BOT_USERNAME);
     script.setAttribute('data-size', 'large');
     script.setAttribute('data-radius', '12');
-    script.setAttribute('data-onauth', 'onTelegramAuth(user)');
+    script.setAttribute('data-onauth', `${authCallbackName}(user)`);
     script.setAttribute('data-request-access', 'write');
     script.setAttribute('data-userpic', 'true');
 
@@ -130,7 +133,7 @@ export default function TelegramWidgetPortal({
         containerRef.current.innerHTML = '';
       }
     };
-  }, [isVisible]);
+  }, [isVisible, authCallbackName]);
 
   const root = document.getElementById('tg-root');
   if (!root || !isVisible) return null;
