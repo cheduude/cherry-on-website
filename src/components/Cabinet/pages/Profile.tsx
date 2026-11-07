@@ -244,10 +244,10 @@ const Profile: React.FC = () => {
     <div className={styles.profile}>
       <h1 className={styles.title}>Профиль</h1>
 
-      {(error || success) && (
-        <div className={error ? styles.errorMessage : styles.successMessage}>
-          {error ? <AlertCircle size={16} strokeWidth={1.5} /> : <CheckCircle size={16} strokeWidth={1.5} />}
-          {error || success}
+      {success && (
+        <div className={styles.successMessage}>
+          <CheckCircle size={16} strokeWidth={1.5} />
+          {success}
         </div>
       )}
 
@@ -304,6 +304,12 @@ const Profile: React.FC = () => {
             Без привязанного Telegram недоступна покупка цифровых сертификатов.
             Войдите через виджет ниже, чтобы связать аккаунт.
           </p>
+          {error && (
+            <div className={styles.errorMessage}>
+              <AlertCircle size={16} strokeWidth={1.5} />
+              {error}
+            </div>
+          )}
           <div
             ref={telegramButtonRef}
             className={styles.telegramWidgetSlot}
@@ -313,6 +319,7 @@ const Profile: React.FC = () => {
             buttonRef={telegramButtonRef}
             isVisible={showTelegramLink}
             authCallbackName="onTelegramLinkAuth"
+            placement="inline"
           />
           {linkBusy && <p className={styles.linkStatus}>Привязка…</p>}
         </div>
@@ -324,6 +331,12 @@ const Profile: React.FC = () => {
           <p className={styles.linkHint}>
             Добавьте почту и пароль, чтобы входить на сайт не только через Telegram.
           </p>
+          {error && !showTelegramLink && (
+            <div className={styles.errorMessage}>
+              <AlertCircle size={16} strokeWidth={1.5} />
+              {error}
+            </div>
+          )}
           <form onSubmit={credentialsForm.handleSubmit(onLinkCredentials)} className={styles.form}>
             <div className={styles.field}>
               <label>
@@ -380,6 +393,12 @@ const Profile: React.FC = () => {
       {realEmail && (
         <div className={styles.card}>
           <h2 className={styles.sectionTitle}>Смена пароля</h2>
+          {error && !showTelegramLink && !showEmailPasswordLink && (
+            <div className={styles.errorMessage}>
+              <AlertCircle size={16} strokeWidth={1.5} />
+              {error}
+            </div>
+          )}
           <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className={styles.form}>
             <div className={styles.field}>
               <label>

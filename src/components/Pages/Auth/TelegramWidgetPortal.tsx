@@ -11,12 +11,48 @@ interface TelegramWidgetPortalProps {
   isVisible: boolean;
   /** Имя глобального callback для data-onauth (по умолчанию onTelegramAuth). */
   authCallbackName?: string;
+  /**
+   * portal — fixed overlay (страница auth).
+   * inline — виджет в самом placeholder (профиль), без рассинхрона при сдвиге вёрстки.
+   */
+  placement?: 'portal' | 'inline';
+  /** Пересчёт позиции portal при смене layout (ошибки, анимации и т.п.). */
+  layoutKey?: string | number;
+}
+
+function mountTelegramScript(
+  host: HTMLElement,
+  authCallbackName: string,
+): () => void {
+  host.innerHTML = '';
+
+  const script = document.createElement('script');
+  script.src = 'https://telegram.org/js/telegram-widget.js?22';
+  script.async = true;
+  script.setAttribute('data-telegram-login', BOT_USERNAME);
+  script.setAttribute('data-size', 'large');
+  script.setAttribute('data-radius', '12');
+  script.setAttribute('data-onauth', `${authCallbackName}(user)`);
+  script.setAttribute('data-request-access', 'write');
+  script.setAttribute('data-userpic', 'true');
+
+  script.onerror = () => {
+    console.error('Failed to load Telegram widget');
+  };
+
+  host.appendChild(script);
+
+  return () => {
+    host.innerHTML = '';
+  };
 }
 
 export default function TelegramWidgetPortal({
   buttonRef,
   isVisible,
   authCallbackName = 'onTelegramAuth',
+  placement = 'portal',
+  layoutKey = '',
 }: TelegramWidgetPortalProps) {
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -29,19 +65,20 @@ export default function TelegramWidgetPortal({
 
   const [isFirefox, setIsFirefox] = useState(false);
 
-  // ============================================
-  // Определяем Firefox
-  // ============================================
   useEffect(() => {
     const ua = navigator.userAgent.toLowerCase();
     setIsFirefox(ua.includes('firefox'));
   }, []);
 
-  // ============================================
-  // Позиционирование (viewport-координаты)
-  // ============================================
+  // Inline: скрипт прямо в placeholder — следует за вёрсткой
   useEffect(() => {
-    if (!isVisible || !buttonRef.current) return;
+    if (placement !== 'inline' || !isVisible || !buttonRef.current) return;
+    return mountTelegramScript(buttonRef.current, authCallbackName);
+  }, [placement, isVisible, buttonRef, authCallbackName]);
+
+  // Portal: позиционирование fixed
+  useEffect(() => {
+    if (placement !== 'portal' || !isVisible || !buttonRef.current) return;
 
     const updatePosition = () => {
       if (!buttonRef.current) return;
@@ -69,7 +106,6 @@ export default function TelegramWidgetPortal({
 
     updatePosition();
 
-    // Track the placeholder while the password reset panel animates its height.
     const trackingStartedAt = window.performance.now();
     let trackingFrame = 0;
     const trackAnimatedPosition = () => {
@@ -80,67 +116,40 @@ export default function TelegramWidgetPortal({
     };
     trackingFrame = window.requestAnimationFrame(trackAnimatedPosition);
 
-    // ResizeObserver — самый стабильный способ
     const resizeObserver = new ResizeObserver(() => {
       updatePosition();
     });
 
     resizeObserver.observe(buttonRef.current);
+    // Высота страницы меняется при появлении ошибок — слот едет, размер слота нет
+    resizeObserver.observe(document.documentElement);
 
-    // Scroll / resize fallback
     const handleScrollOrResize = () => {
       requestAnimationFrame(updatePosition);
     };
 
-    window.addEventListener('scroll', handleScrollOrResize, { passive: true });
+    window.addEventListener('scroll', handleScrollOrResize, { passive: true, capture: true });
     window.addEventListener('resize', handleScrollOrResize, { passive: true });
 
     return () => {
       window.cancelAnimationFrame(trackingFrame);
       resizeObserver.disconnect();
-      window.removeEventListener('scroll', handleScrollOrResize);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
       window.removeEventListener('resize', handleScrollOrResize);
     };
+  }, [placement, isVisible, buttonRef, layoutKey]);
 
-  }, [isVisible, buttonRef]);
-
-  // ============================================
-  // Вставка Telegram script
-  // ============================================
+  // Portal: вставка скрипта в портал-контейнер
   useEffect(() => {
-    if (!containerRef.current || !isVisible) return;
+    if (placement !== 'portal' || !containerRef.current || !isVisible) return;
+    return mountTelegramScript(containerRef.current, authCallbackName);
+  }, [placement, isVisible, authCallbackName]);
 
-    containerRef.current.innerHTML = '';
-
-    const script = document.createElement('script');
-    script.src = 'https://telegram.org/js/telegram-widget.js?22';
-    script.async = true;
-    script.setAttribute('data-telegram-login', BOT_USERNAME);
-    script.setAttribute('data-size', 'large');
-    script.setAttribute('data-radius', '12');
-    script.setAttribute('data-onauth', `${authCallbackName}(user)`);
-    script.setAttribute('data-request-access', 'write');
-    script.setAttribute('data-userpic', 'true');
-
-    script.onerror = () => {
-      console.error('Failed to load Telegram widget');
-    };
-
-    containerRef.current.appendChild(script);
-
-    return () => {
-      if (containerRef.current) {
-        containerRef.current.innerHTML = '';
-      }
-    };
-  }, [isVisible, authCallbackName]);
+  if (placement === 'inline' || !isVisible) return null;
 
   const root = document.getElementById('tg-root');
-  if (!root || !isVisible) return null;
+  if (!root) return null;
 
-  // ============================================
-  // FIXED портал (важно!)
-  // ============================================
   const portalStyle: React.CSSProperties = {
     position: 'fixed',
     top: position.top,

@@ -97,6 +97,9 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  position: relative;
+  overflow: visible;
+  /* iframe виджета остаётся в потоке документа, без fixed-портала */
 }
 
 .linkStatus {
