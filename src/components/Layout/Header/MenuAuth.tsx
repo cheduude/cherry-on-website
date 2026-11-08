@@ -129,7 +129,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
     return (
       <div className={styles.navigation}>
         <Link to="/auth" className={styles.mobileLoginButton} aria-label="Войти">
-          <LogIn size={19} strokeWidth={1.7} className={styles.mobileLoginIcon} />
+          <LogIn size={18} strokeWidth={1.7} className={styles.mobileLoginIcon} />
         </Link>
       </div>
     );
@@ -157,7 +157,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
         </>
       ) : (
         <Link to="/auth" className={styles.loginButton} aria-label="Войти">
-          <LogIn size={22} strokeWidth={1.7} className={styles.loginIcon} />
+          <LogIn size={18} strokeWidth={1.7} className={styles.loginIcon} />
         </Link>
       )}
     </div>
