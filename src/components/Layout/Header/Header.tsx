@@ -44,8 +44,11 @@ const Header: React.FC<HeaderProps> = ({ isMobile }) => {
 
     return MENU_CONFIG.filter(item => {
       if (item.id === 'logout') return false;
-      if (item.adminOnly && item.roles) {
+      if (item.roles?.length) {
         return item.roles.includes(user.role || 'user');
+      }
+      if (item.adminOnly) {
+        return user.role === 'admin';
       }
       return true;
     });
