@@ -11,7 +11,6 @@ import React, {
 import { createPortal } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import styles from './ProfilePanel.module.css';
-import { isDefaultAvatar } from '../../../constants/auth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
 import {
   X,
@@ -78,7 +77,6 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const restoreFocusRef = useRef<HTMLElement | null>(null);
 
     const [avatarError, setAvatarError] = useState(false);
-    const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
     const [phase, setPhase] = useState<Phase>('closed');
     const [mounted, setMounted] = useState(false);
     const [expanded, setExpanded] = useState(false);
@@ -190,23 +188,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     useImperativeHandle(ref, () => ({ requestClose: beginClose }), [beginClose]);
 
     useEffect(() => {
-      if (user?.avatar) {
-        const url = user.avatar.toLowerCase();
-        if (url.endsWith('.gif') || url.includes('.gif?')) {
-          setMediaType('gif');
-        } else if (
-          url.endsWith('.mp4') ||
-          url.endsWith('.webm') ||
-          url.endsWith('.ogg') ||
-          url.includes('.mp4?') ||
-          url.includes('.webm?') ||
-          url.includes('.ogg?')
-        ) {
-          setMediaType('video');
-        } else {
-          setMediaType('image');
-        }
-      }
+      setAvatarError(false);
     }, [user?.avatar]);
 
     useEffect(() => {
@@ -364,27 +346,6 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
           <div className={`${className} ${styles.avatarFallback}`}>
             <User size={48} strokeWidth={1.2} />
           </div>
-        );
-      }
-
-      if (isDefaultAvatar(user.avatar)) {
-        return <ResolvedAvatar avatar={user.avatar} alt={displayName} className={className} />;
-      }
-
-      if (mediaType === 'video') {
-        return (
-          <video
-            className={className}
-            autoPlay
-            loop
-            muted
-            playsInline
-            onError={() => setAvatarError(true)}
-          >
-            <source src={user.avatar} type="video/mp4" />
-            <source src={user.avatar} type="video/webm" />
-            <source src={user.avatar} type="video/ogg" />
-          </video>
         );
       }
 

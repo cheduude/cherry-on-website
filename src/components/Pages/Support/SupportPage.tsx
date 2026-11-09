@@ -13,7 +13,7 @@ import styles from './SupportPage.module.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useAuth } from '../../../hooks/useAuth';
-import { DEFAULT_AVATAR, isDefaultAvatar, resolveAvatarUrl } from '../../../constants/auth';
+import { resolveAvatarUrl } from '../../../constants/auth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -26,7 +26,6 @@ interface Message {
   content: string;
   isQuickReplies?: boolean;
   userAvatar?: string;
-  userAvatarType?: 'static' | 'animated';
 }
 
 const SupportPage: React.FC = () => {
@@ -91,24 +90,9 @@ const SupportPage: React.FC = () => {
     return () => window.removeEventListener('testimonialsUpdated', handleTestimonialsUpdate);
   }, []);
 
-  const isAnimatedAvatar = (url: string): boolean => {
-    if (!url) return false;
-    if (url.toLowerCase().includes('.gif')) return true;
-    if (url.includes('telegram') && (url.includes('animated') || url.includes('video'))) return true;
-    const animatedParams = ['animated', 'gif', 'video', 'mp4'];
-    return animatedParams.some(param => url.toLowerCase().includes(param));
-  };
-
-  const getUserAvatar = (): { url: string; type: 'static' | 'animated' } => {
-    if (!isAuthenticated || !user) {
-      return { url: DEFAULT_AVATAR, type: 'static' };
-    }
-
-    const url = resolveAvatarUrl(user.avatar);
-    return {
-      url,
-      type: url !== DEFAULT_AVATAR && isAnimatedAvatar(url) ? 'animated' : 'static'
-    };
+  const getUserAvatarUrl = (): string => {
+    if (!isAuthenticated || !user) return resolveAvatarUrl(null);
+    return resolveAvatarUrl(user.avatar);
   };
 
   const getUserName = (): string => {
@@ -249,12 +233,10 @@ const SupportPage: React.FC = () => {
   const handleQuickReplyClick = (reply: string) => {
     if (!reply.trim() || isThinking || isTyping) return;
 
-    const avatar = getUserAvatar();
     const newMessage: Message = {
       type: 'user',
       content: reply,
-      userAvatar: avatar.url,
-      userAvatarType: avatar.type
+      userAvatar: getUserAvatarUrl(),
     };
     setMessages(prev => [...prev, newMessage]);
     setIsThinking(true);
@@ -279,12 +261,10 @@ const SupportPage: React.FC = () => {
     e.preventDefault();
     if (!inputValue.trim() || isThinking || isTyping) return;
 
-    const avatar = getUserAvatar();
     const newMessage: Message = {
       type: 'user',
       content: inputValue,
-      userAvatar: avatar.url,
-      userAvatarType: avatar.type
+      userAvatar: getUserAvatarUrl(),
     };
     setMessages(prev => [...prev, newMessage]);
     setInputValue('');
@@ -389,58 +369,11 @@ const SupportPage: React.FC = () => {
                         ) : (
                           <div className={`${styles.avatar} ${styles.avatarUser}`}>
                             {msg.userAvatar ? (
-                              msg.userAvatarType === 'animated' ? (
-                                msg.userAvatar.toLowerCase().includes('.mp4') ||
-                                msg.userAvatar.toLowerCase().includes('.webm') ? (
-                                  <video
-                                    src={msg.userAvatar}
-                                    autoPlay
-                                    loop
-                                    muted
-                                    playsInline
-                                    className={styles.animatedAvatar}
-                                    onError={(e) => {
-                                      e.currentTarget.style.display = 'none';
-                                      const parent = e.currentTarget.parentElement;
-                                      if (parent) {
-                                        const img = document.createElement('img');
-                                        img.src = msg.userAvatar || '';
-                                        img.className = styles.userAvatarImage;
-                                        img.onerror = () => {
-                                          parent.innerHTML = '<FaUser />';
-                                        };
-                                        parent.appendChild(img);
-                                      }
-                                    }}
-                                  />
-                                ) : (
-                                  <img
-                                    src={msg.userAvatar}
-                                    alt={getUserName()}
-                                    className={`${styles.userAvatarImage} ${styles.animatedAvatar}`}
-                                    onError={(e) => {
-                                      e.currentTarget.style.display = 'none';
-                                      e.currentTarget.parentElement?.classList.add(styles.avatarFallback);
-                                    }}
-                                  />
-                                )
-                              ) : isDefaultAvatar(msg.userAvatar) ? (
-                                <ResolvedAvatar
-                                  avatar={msg.userAvatar}
-                                  alt={getUserName()}
-                                  className={styles.userAvatarImage}
-                                />
-                              ) : (
-                                <img
-                                  src={msg.userAvatar}
-                                  alt={getUserName()}
-                                  className={styles.userAvatarImage}
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                    e.currentTarget.parentElement?.classList.add(styles.avatarFallback);
-                                  }}
-                                />
-                              )
+                              <ResolvedAvatar
+                                avatar={msg.userAvatar}
+                                alt={getUserName()}
+                                className={`${styles.userAvatarImage} ${styles.animatedAvatar}`}
+                              />
                             ) : (
                               <FaUser />
                             )}

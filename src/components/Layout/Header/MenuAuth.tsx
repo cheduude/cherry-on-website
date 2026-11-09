@@ -3,7 +3,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { MENU_CONFIG } from '../../../constants/menu';
-import { isDefaultAvatar } from '../../../constants/auth';
 import ProfilePanel, { type ProfilePanelHandle } from './ProfilePanel';
 import styles from './MenuAuth.module.css';
 import type { MenuAuthProps, MenuItem } from '../../../types';
@@ -14,28 +13,11 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
   const { isAuthenticated, user, logout } = useAuth();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
-  const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<ProfilePanelHandle>(null);
 
   useEffect(() => {
-    if (user?.avatar) {
-      const url = user.avatar.toLowerCase();
-      if (url.endsWith('.gif') || url.includes('.gif?')) {
-        setMediaType('gif');
-      } else if (
-        url.endsWith('.mp4') ||
-        url.endsWith('.webm') ||
-        url.endsWith('.ogg') ||
-        url.includes('.mp4?') ||
-        url.includes('.webm?') ||
-        url.includes('.ogg?')
-      ) {
-        setMediaType('video');
-      } else {
-        setMediaType('image');
-      }
-    }
+    setAvatarError(false);
   }, [user?.avatar]);
 
   const getFilteredMenuItems = (): MenuItem[] => {
@@ -84,37 +66,14 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
       );
     }
 
-    if (isDefaultAvatar(user.avatar)) {
-      return <ResolvedAvatar avatar={user.avatar} alt={alt} className={styles.avatar} />;
-    }
-
-    switch (mediaType) {
-      case 'video':
-        return (
-          <video
-            className={styles.avatar}
-            autoPlay
-            loop
-            muted
-            playsInline
-            onError={() => setAvatarError(true)}
-          >
-            <source src={user.avatar} type="video/mp4" />
-            <source src={user.avatar} type="video/webm" />
-            <source src={user.avatar} type="video/ogg" />
-          </video>
-        );
-      case 'gif':
-      default:
-        return (
-          <ResolvedAvatar
-            avatar={user.avatar}
-            alt={alt}
-            className={styles.avatar}
-            onError={() => setAvatarError(true)}
-          />
-        );
-    }
+    return (
+      <ResolvedAvatar
+        avatar={user.avatar}
+        alt={alt}
+        className={styles.avatar}
+        onError={() => setAvatarError(true)}
+      />
+    );
   };
 
   const panel = (
