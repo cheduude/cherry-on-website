@@ -7,6 +7,7 @@ import { VALIDATION_RULES, VALIDATION_MESSAGES } from '../../../constants/valida
 import { resolveAvatarUrl } from '../../../constants/auth';
 import LoginForm from './Log';
 import SignupForm from './Reg';
+import TelegramWidgetPortal from './TelegramWidgetPortal';
 import api from '../../../lib/api';
 import { useDeviceDetect } from '../../../hooks/useDeviceDetect';
 
@@ -46,6 +47,8 @@ const Auth: React.FC = () => {
   const navigate = useNavigate();
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
+  const telegramButtonRef = useRef<HTMLDivElement>(null);
+  const [telegramWidgetArmed, setTelegramWidgetArmed] = useState(false);
 
   const [formData, setFormData] = useState({
     loginEmail: '',
@@ -493,7 +496,6 @@ const Auth: React.FC = () => {
                       onInputChange={handleInputChange}
                       onSubmit={handleLoginSubmit}
                       isSubmitting={isSubmitting}
-                      telegramPortalActive={isLogin}
                     />
                     <SignupForm
                       formData={formData}
@@ -501,6 +503,43 @@ const Auth: React.FC = () => {
                       onSubmit={handleSignupSubmit}
                       isSubmitting={isSubmitting}
                     />
+                  </div>
+                </div>
+
+                <div className="telegram-auth-outside">
+                  {telegramWidgetArmed && (
+                    <TelegramWidgetPortal
+                      buttonRef={telegramButtonRef}
+                      isVisible
+                      userpic={false}
+                    />
+                  )}
+                  <div className="telegram-auth-container">
+                    {!telegramWidgetArmed ? (
+                      <button
+                        type="button"
+                        className="telegram-auth-cta"
+                        onClick={() => setTelegramWidgetArmed(true)}
+                        disabled={isSubmitting}
+                      >
+                        <i className="uil uil-telegram-alt" aria-hidden="true" />
+                        Войти через Telegram
+                      </button>
+                    ) : (
+                      <div
+                        ref={telegramButtonRef}
+                        className="telegram-widget-placeholder"
+                        style={{
+                          width: '100%',
+                          maxWidth: '280px',
+                          height: '72px',
+                          margin: '0 auto',
+                          position: 'relative',
+                          backgroundColor: 'transparent',
+                        }}
+                      />
+                    )}
+                    <p className="telegram-text">Быстрый вход через Telegram</p>
                   </div>
                 </div>
               </div>

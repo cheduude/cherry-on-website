@@ -14,7 +14,7 @@ import { hasRealEmail } from '../../../lib/accountType';
 import { canSeeVpnCabinetTabs } from '../../../lib/vpnCabinetAccess';
 
 const CabinetLayout: React.FC = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [activeIndicatorStyle, setActiveIndicatorStyle] = useState({ left: 0, width: 0 });
@@ -22,11 +22,6 @@ const CabinetLayout: React.FC = () => {
   const [vpnAccessChecked, setVpnAccessChecked] = useState(false);
   const navRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const navContainerRef = useRef<HTMLDivElement>(null);
-
-  const handleLogout = () => {
-    logout();
-    navigate('/auth', { replace: true });
-  };
 
   const navItems = [
     { to: '/cabinet', label: 'Дашборд', icon: LayoutDashboard, end: true, index: 0 },
@@ -148,11 +143,6 @@ const CabinetLayout: React.FC = () => {
             </NavLink>
           ))}
         </nav>
-        <div className={styles.sidebarFooter}>
-          <button onClick={handleLogout} className={styles.logoutButton}>
-            Выйти
-          </button>
-        </div>
       </aside>
 
       {/* Мобильная версия: горизонтальная навигация с плавающей полоской */}

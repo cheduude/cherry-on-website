@@ -49,9 +49,9 @@ const formatDeviceLabel = (count: number) => {
 
 const SERVICE_FEATURES = [
   'Подбор',
-  'настройка',
-  'помощь в обслуживании',
-  'гарантия',
+  'Настройка оборудования',
+  'Помощь в обслуживании',
+  'Гарантия',
 ] as const;
 
 const services = [

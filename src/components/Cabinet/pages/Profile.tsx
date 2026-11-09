@@ -26,7 +26,6 @@ import {
   Lock,
   KeyRound,
   CheckCircle,
-  AlertCircle,
   Calendar,
   Loader2,
   Send,
@@ -66,7 +65,6 @@ const Profile: React.FC = () => {
   const { showError, showSuccess } = useNotifications();
   const [userDetails, setUserDetails] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
-  const [linkError, setLinkError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [linkBusy, setLinkBusy] = useState(false);
   const [telegramWidgetArmed, setTelegramWidgetArmed] = useState(false);
@@ -121,7 +119,6 @@ const Profile: React.FC = () => {
     if (linkInProgressRef.current) return;
     linkInProgressRef.current = true;
     setLinkBusy(true);
-    setLinkError(null);
 
     try {
       await linkTelegramAccount(payload);
@@ -132,14 +129,18 @@ const Profile: React.FC = () => {
         username: payload.username || user?.username,
         avatar: payload.photo_url || user?.avatar,
       });
+      showSuccess('Успешно', 'Telegram успешно привязан');
       flashSuccess('Telegram успешно привязан');
     } catch (err) {
-      setLinkError(formatLinkingError(err, 'Не удалось привязать Telegram'));
+      showError(
+        'Ошибка привязки Telegram',
+        formatLinkingError(err, 'Не удалось привязать Telegram'),
+      );
     } finally {
       setLinkBusy(false);
       linkInProgressRef.current = false;
     }
-  }, [loadUserDetails, refreshUserData, updateUser, user?.avatar, user?.username]);
+  }, [loadUserDetails, refreshUserData, showError, showSuccess, updateUser, user?.avatar, user?.username]);
 
   useEffect(() => {
     if (!showTelegramLink) return;
@@ -200,7 +201,6 @@ const Profile: React.FC = () => {
   };
 
   const onLinkCredentials = async (data: LinkCredentialsForm) => {
-    setLinkError(null);
     setSuccess(null);
     setLinkBusy(true);
 
@@ -210,9 +210,13 @@ const Profile: React.FC = () => {
       await loadUserDetails();
       updateUser({ email: data.email.trim() });
       credentialsForm.reset();
+      showSuccess('Успешно', 'Email и пароль успешно привязаны');
       flashSuccess('Email и пароль успешно привязаны');
     } catch (err) {
-      setLinkError(formatLinkingError(err, 'Не удалось привязать email и пароль'));
+      showError(
+        'Ошибка привязки',
+        formatLinkingError(err, 'Не удалось привязать email и пароль'),
+      );
     } finally {
       setLinkBusy(false);
     }
@@ -314,12 +318,6 @@ const Profile: React.FC = () => {
             Привяжите Telegram для получения уведомлений о выполнении заказа, истечении подписки
             и других важных событиях, а также для доступа к дополнительным возможностям
           </p>
-          {linkError && (
-            <div className={styles.errorMessage}>
-              <AlertCircle size={16} strokeWidth={1.5} />
-              {linkError}
-            </div>
-          )}
           {!telegramWidgetArmed ? (
             <button
               type="button"
@@ -356,12 +354,6 @@ const Profile: React.FC = () => {
           <p className={styles.linkHint}>
             Добавьте почту и пароль, чтобы входить на сайт не только через Telegram.
           </p>
-          {linkError && !showTelegramLink && (
-            <div className={styles.errorMessage}>
-              <AlertCircle size={16} strokeWidth={1.5} />
-              {linkError}
-            </div>
-          )}
           <form onSubmit={credentialsForm.handleSubmit(onLinkCredentials)} className={styles.form}>
             <div className={styles.field}>
               <label>
