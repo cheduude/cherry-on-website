@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import styles from './TestimonialsPage.module.css';
 import type { Testimonial } from '../../../types/index';
@@ -7,6 +7,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import CustomSelect from './CustomSelect';
 import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
 import { mentionsCertificate } from '../../../lib/vpnProductAccess';
+import { useAuth } from '../../../hooks/useAuth';
+import {
+  REVIEW_SERVICES,
+  fetchReviewServiceQuotas,
+  incrementLocalReviewsUsed,
+  type ReviewService,
+  type ServiceReviewQuota,
+} from '../../../lib/reviewEligibility';
 
 // Регистрируем плагин ScrollTrigger
 gsap.registerPlugin(ScrollTrigger);
@@ -15,15 +23,7 @@ gsap.registerPlugin(ScrollTrigger);
 type RatingFilter = 0 | 1 | 2 | 3 | 4 | 5;
 type SortOption = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc';
 
-// Доступные сервисы
-const AVAILABLE_SERVICES = [
-  'Цифровые сертификаты',
-  'VPS',
-  'Заказы из-за рубежа',
-  'NVMe диски',
-  'Настройка роутера',
-  'Пополнение аккаунтов'
-] as const;
+const AVAILABLE_SERVICES = REVIEW_SERVICES;
 
 const sortOptions = [
   { value: 'date-desc', label: 'Сначала новые' },
@@ -32,7 +32,7 @@ const sortOptions = [
   { value: 'rating-asc', label: 'Низкий рейтинг' },
 ];
 
-type ServiceType = typeof AVAILABLE_SERVICES[number];
+type ServiceType = ReviewService;
 
 // Расширяем тип Testimonial для поддержки сервисов
 interface ExtendedTestimonial extends Testimonial {
@@ -76,9 +76,13 @@ const initialTestimonials: ExtendedTestimonial[] = [
 const TestimonialsPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, user, userId } = useAuth();
   const { canSeeVpnProduct } = useVpnProductAccess();
   const formRef = useRef<HTMLDivElement>(null);
   const [hasScrolled, setHasScrolled] = useState(false);
+  const [serviceQuotas, setServiceQuotas] = useState<ServiceReviewQuota[]>([]);
+  const [quotasLoading, setQuotasLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const serviceFilterOptions = useMemo(
     () =>
@@ -87,6 +91,34 @@ const TestimonialsPage: React.FC = () => {
         : AVAILABLE_SERVICES.filter((s) => s !== 'Цифровые сертификаты'),
     [canSeeVpnProduct],
   );
+
+  const reviewableServices = useMemo(
+    () =>
+      serviceQuotas.filter(
+        (q) =>
+          q.reviewsLeft > 0 &&
+          (canSeeVpnProduct || q.service !== 'Цифровые сертификаты'),
+      ),
+    [serviceQuotas, canSeeVpnProduct],
+  );
+
+  const loadServiceQuotas = useCallback(async () => {
+    if (!isAuthenticated || !userId) {
+      setServiceQuotas([]);
+      return;
+    }
+    setQuotasLoading(true);
+    try {
+      const quotas = await fetchReviewServiceQuotas(String(userId));
+      setServiceQuotas(quotas);
+    } finally {
+      setQuotasLoading(false);
+    }
+  }, [isAuthenticated, userId]);
+
+  useEffect(() => {
+    void loadServiceQuotas();
+  }, [loadServiceQuotas]);
   
   // Состояние для отзывов (только в памяти, без localStorage)
   const [testimonials, setTestimonials] = useState<ExtendedTestimonial[]>(initialTestimonials);
@@ -105,13 +137,13 @@ const TestimonialsPage: React.FC = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const testimonialsPerPage = 15;
 
-  // Состояния для формы
+  // Состояния для формы — один отзыв = одна купленная услуга
   const [formData, setFormData] = useState({
     name: '',
     role: '',
     text: '',
     rating: 0,
-    services: [] as ServiceType[]
+    service: '' as ServiceType | '',
   });
   
   // Состояние для отображения советов
@@ -181,19 +213,29 @@ const TestimonialsPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (user?.displayName || user?.name) {
+      setFormData((prev) =>
+        prev.name
+          ? prev
+          : { ...prev, name: user.displayName || user.name || '' },
+      );
+    }
+  }, [user?.displayName, user?.name]);
+
   // Следим за заполнением формы для показа советов
   useEffect(() => {
-    const isFormFieldFilled = 
-      formData.name.trim() !== '' || 
+    const isFormFieldFilled =
+      formData.name.trim() !== '' ||
       formData.text.trim() !== '' ||
-      formData.services.length > 0;
-    
+      Boolean(formData.service);
+
     if (isFormFieldFilled && !showTips) {
       setShowTips(true);
     } else if (!isFormFieldFilled && showTips) {
       setShowTips(false);
     }
-  }, [formData.name, formData.text, formData.services, showTips]);
+  }, [formData.name, formData.text, formData.service, showTips]);
 
   // Анимации при загрузке
   useEffect(() => {
@@ -398,24 +440,11 @@ const TestimonialsPage: React.FC = () => {
     setHoverRating(0);
   };
 
-  const handleServiceChange = (service: ServiceType) => {
-    setFormData(prev => {
-      const currentServices = [...prev.services];
-      if (currentServices.includes(service)) {
-        return {
-          ...prev,
-          services: currentServices.filter(s => s !== service)
-        };
-      } else {
-        if (currentServices.length < 3) {
-          return {
-            ...prev,
-            services: [...currentServices, service]
-          };
-        }
-        return prev;
-      }
-    });
+  const handleServiceSelect = (service: ServiceType) => {
+    const quota = reviewableServices.find((q) => q.service === service);
+    if (!quota || quota.reviewsLeft <= 0) return;
+    setFormError(null);
+    setFormData((prev) => ({ ...prev, service }));
   };
 
   const handleFormFieldChange = (field: 'name' | 'role' | 'text' | 'rating', value: string | number) => {
@@ -482,19 +511,34 @@ const TestimonialsPage: React.FC = () => {
     return `${day}.${month}.${year}`;
   };
 
-  const handleSubmitTestimonial = (e: React.FormEvent) => {
+  const handleSubmitTestimonial = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+    setFormError(null);
+
+    if (!isAuthenticated || !userId) {
+      setFormError('Чтобы оставить отзыв, войдите в аккаунт');
+      return;
+    }
+
     if (formData.rating === 0) {
-      alert('Пожалуйста, поставьте оценку');
+      setFormError('Пожалуйста, поставьте оценку');
       return;
     }
 
-    if (formData.services.length === 0) {
-      alert('Пожалуйста, выберите хотя бы один сервис');
+    if (!formData.service) {
+      setFormError('Выберите услугу, которую покупали');
       return;
     }
 
+    const quota = reviewableServices.find((q) => q.service === formData.service);
+    if (!quota || quota.reviewsLeft <= 0) {
+      setFormError(
+        'Отзыв на эту услугу больше недоступен: лимит равен числу покупок',
+      );
+      return;
+    }
+
+    const service = formData.service;
     const newTestimonial: ExtendedTestimonial = {
       id: testimonials.length + 1,
       name: formData.name,
@@ -503,36 +547,58 @@ const TestimonialsPage: React.FC = () => {
       rating: formData.rating,
       date: new Date().toISOString().split('T')[0],
       avatar: formData.name.charAt(0) + (formData.name.split(' ')[1]?.charAt(0) || ''),
-      services: formData.services
+      services: [service],
     };
 
-    // Добавляем новый отзыв в состояние
-    setTestimonials(prev => [newTestimonial, ...prev]);
-    
-    // Сброс формы
+    try {
+      const api = (await import('../../../lib/api')).default;
+      await api.post('/client/reviews', {
+        service,
+        rating: formData.rating,
+        text: formData.text,
+        name: formData.name,
+      });
+    } catch {
+      // Бэк может быть ещё без эндпоинта — сохраняем локально по квоте покупок
+    }
+
+    incrementLocalReviewsUsed(String(userId), service, 1);
+    setServiceQuotas((prev) =>
+      prev.map((q) =>
+        q.service === service
+          ? {
+              ...q,
+              reviewsUsed: q.reviewsUsed + 1,
+              reviewsLeft: Math.max(0, q.reviewsLeft - 1),
+            }
+          : q,
+      ),
+    );
+
+    setTestimonials((prev) => [newTestimonial, ...prev]);
+
     setFormData({
-      name: '',
+      name: user?.displayName || user?.name || '',
       role: '',
       text: '',
       rating: 0,
-      services: []
+      service: '',
     });
-    
+
     setShowTips(false);
-    
+
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
     }
-    
+
     setCurrentPage(1);
-    
-    // Анимация добавления нового отзыва
+
     gsap.from(`.${styles.testimonialCard}:first-child`, {
       opacity: 0,
       y: -30,
       scale: 0.9,
       duration: 0.5,
-      ease: 'back.out(1.7)'
+      ease: 'back.out(1.7)',
     });
 
     alert('Спасибо за ваш отзыв!');
@@ -783,6 +849,26 @@ const TestimonialsPage: React.FC = () => {
             </p>
           </div>
 
+          {!isAuthenticated ? (
+            <div className={styles.reviewGate}>
+              <p>Чтобы оставить отзыв, войдите в аккаунт. Доступны только купленные услуги.</p>
+              <Link to="/auth" className={styles.submitButton}>
+                Войти
+              </Link>
+            </div>
+          ) : quotasLoading ? (
+            <p className={styles.reviewGate}>Проверяем ваши покупки…</p>
+          ) : reviewableServices.length === 0 ? (
+            <div className={styles.reviewGate}>
+              <p>
+                Нет доступных услуг для отзыва. Оставить отзыв можно только на купленную услугу
+                и не больше числа покупок.
+              </p>
+              <Link to="/services" className={styles.submitButton}>
+                К услугам
+              </Link>
+            </div>
+          ) : (
           <form onSubmit={handleSubmitTestimonial} className={styles.testimonialForm}>
             <div className={styles.formRow}>
               <div className={styles.formGroup}>
@@ -844,57 +930,46 @@ const TestimonialsPage: React.FC = () => {
                   <span>Плохо</span>
                   <span>Отлично</span>
                 </div>
-                {formData.rating > 0 && (
-                  <div className={styles.selectedRating}>
-                    Выбрано: {formData.rating} ★
-                  </div>
-                )}
               </div>
             </div>
 
-            {/* ВЫБОР СЕРВИСОВ */}
             <div className={styles.formGroup}>
               <label className={styles.formLabel}>
-                Выберите сервисы, которыми пользовались *
+                Услуга из ваших покупок *
               </label>
               <div className={styles.servicesSelection}>
                 <div className={styles.servicesGrid}>
-                  {serviceFilterOptions.map((service) => (
-                    <div key={service} className={styles.serviceCheckbox}>
+                  {reviewableServices.map((quota) => (
+                    <div key={quota.service} className={styles.serviceCheckbox}>
                       <input
-                        type="checkbox"
-                        id={`service-${service}`}
-                        checked={formData.services.includes(service)}
-                        onChange={() => handleServiceChange(service)}
+                        type="radio"
+                        name="review-service"
+                        id={`service-${quota.service}`}
+                        checked={formData.service === quota.service}
+                        onChange={() => handleServiceSelect(quota.service)}
                         className={styles.serviceInput}
                       />
-                      <label 
-                        htmlFor={`service-${service}`}
-                        className={`${styles.serviceLabel} ${formData.services.includes(service) ? styles.serviceLabelActive : ''}`}
+                      <label
+                        htmlFor={`service-${quota.service}`}
+                        className={`${styles.serviceLabel} ${
+                          formData.service === quota.service ? styles.serviceLabelActive : ''
+                        }`}
                       >
-                        {service}
+                        {quota.service}
+                        <span className={styles.serviceQuota}>
+                          осталось {quota.reviewsLeft} из {quota.purchasesCount}
+                        </span>
                       </label>
                     </div>
                   ))}
                 </div>
                 <div className={styles.servicesHint}>
-                  <span>Можно выбрать до 3 сервисов</span>
-                  <span>Выбрано: {formData.services.length}/3</span>
+                  <span>Один отзыв = одна услуга. Лимит = число покупок.</span>
                 </div>
-                {formData.services.length > 0 && (
-                  <div className={styles.selectedServicesPreview}>
-                    <span className={styles.selectedServicesTitle}>Выбранные сервисы:</span>
-                    <div className={styles.selectedServicesTags}>
-                      {formData.services.map((service, index) => (
-                        <span key={index} className={styles.selectedServiceTag}>
-                          {service}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
+
+            {formError && <p className={styles.formError}>{formError}</p>}
 
             <div className={styles.formFooter}>
               <p className={styles.formNote}>
@@ -903,12 +978,13 @@ const TestimonialsPage: React.FC = () => {
               <button 
                 type="submit" 
                 className={styles.submitButton}
-                disabled={formData.rating === 0 || formData.services.length === 0}
+                disabled={formData.rating === 0 || !formData.service}
               >
                 Отправить отзыв
               </button>
             </div>
           </form>
+          )}
 
           {/* СОВЕТЫ ДЛЯ ОТЗЫВА */}
           <div className={`${styles.testimonialTips} ${showTips ? styles.show : ''}`}>
