@@ -5,7 +5,7 @@ import styles from './MenuAuth.module.css';
 
 interface DropdownMenuProps {
   isOpen: boolean;
-  isClosing?: boolean; // Добавляем пропс для анимации закрытия
+  isClosing?: boolean;
   items: Array<{
     id: string;
     label: string;
@@ -13,7 +13,6 @@ interface DropdownMenuProps {
     icon?: string;
     adminOnly?: boolean;
   }>;
-  userRole?: string;
   onItemClick: (item: any) => void;
   onLogout: () => void;
 }
@@ -22,7 +21,6 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({
   isOpen,
   isClosing,
   items,
-  userRole,
   onItemClick,
   onLogout,
 }) => {
@@ -34,9 +32,6 @@ const DropdownMenu: React.FC<DropdownMenuProps> = ({
     <div className={`${styles.dropdownMenu} ${styles[animationClass]}`}>
       <div className={`${styles.menuHeader} ${styles[animationClass]}`}>
         <div className={styles.menuTitle}>Личный кабинет</div>
-        {userRole && (
-          <div className={styles.userRole}>Роль: {userRole}</div>
-        )}
       </div>
       
       <div className={styles.menuItems}>

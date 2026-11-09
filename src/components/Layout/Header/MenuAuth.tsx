@@ -1,5 +1,5 @@
 // src/components/Layout/Header/MenuAuth.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { MENU_CONFIG } from '../../../constants/menu';
@@ -15,15 +15,21 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
   const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
+  const avatarButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Определяем тип медиа по URL аватара
   useEffect(() => {
     if (user?.avatar) {
       const url = user.avatar.toLowerCase();
       if (url.endsWith('.gif') || url.includes('.gif?')) {
         setMediaType('gif');
-      } else if (url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.ogg') || 
-                 url.includes('.mp4?') || url.includes('.webm?') || url.includes('.ogg?')) {
+      } else if (
+        url.endsWith('.mp4') ||
+        url.endsWith('.webm') ||
+        url.endsWith('.ogg') ||
+        url.includes('.mp4?') ||
+        url.includes('.webm?') ||
+        url.includes('.ogg?')
+      ) {
         setMediaType('video');
       } else {
         setMediaType('image');
@@ -31,10 +37,9 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
     }
   }, [user?.avatar]);
 
-  // Фильтрация пунктов меню
   const getFilteredMenuItems = (): MenuItem[] => {
     if (!isAuthenticated || !user) return [];
-    return MENU_CONFIG.filter(item => {
+    return MENU_CONFIG.filter((item) => {
       if (item.id === 'logout') return false;
       if (item.roles?.length) {
         return item.roles.includes(user.role || 'user');
@@ -43,7 +48,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
         return user.role === 'admin';
       }
       return true;
-    }).map(item => ({
+    }).map((item) => ({
       id: item.id,
       label: item.label,
       path: item.path,
@@ -104,25 +109,31 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
     }
   };
 
-  // Мобильная версия
+  const panel = (
+    <ProfilePanel
+      isOpen={isPanelOpen}
+      onClose={() => setIsPanelOpen(false)}
+      anchorRef={avatarButtonRef}
+      user={user}
+      menuItems={getFilteredMenuItems()}
+      onLogout={handleLogout}
+    />
+  );
+
   if (isMobile) {
     if (isAuthenticated && user) {
       return (
         <div className={styles.navigation}>
           <button
-            onClick={() => setIsPanelOpen(true)}
-            className={styles.mobileAvatarButton}
+            ref={avatarButtonRef}
+            onClick={() => setIsPanelOpen((open) => !open)}
+            className={`${styles.mobileAvatarButton} ${isPanelOpen ? styles.avatarHidden : ''}`}
             aria-label="Открыть профиль"
+            aria-expanded={isPanelOpen}
           >
             {renderAvatar()}
           </button>
-          <ProfilePanel
-            isOpen={isPanelOpen}
-            onClose={() => setIsPanelOpen(false)}
-            user={user}
-            menuItems={getFilteredMenuItems()}
-            onLogout={handleLogout}
-          />
+          {panel}
         </div>
       );
     }
@@ -135,25 +146,20 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
     );
   }
 
-  // Десктопная версия
   return (
     <div className={styles.navigation}>
       {isAuthenticated && user ? (
         <>
           <button
-            className={styles.loginButton}
-            onClick={() => setIsPanelOpen(true)}
+            ref={avatarButtonRef}
+            className={`${styles.loginButton} ${isPanelOpen ? styles.active : ''} ${isPanelOpen ? styles.avatarHidden : ''}`}
+            onClick={() => setIsPanelOpen((open) => !open)}
             aria-label="Открыть профиль"
+            aria-expanded={isPanelOpen}
           >
             {renderAvatar()}
           </button>
-          <ProfilePanel
-            isOpen={isPanelOpen}
-            onClose={() => setIsPanelOpen(false)}
-            user={user}
-            menuItems={getFilteredMenuItems()}
-            onLogout={handleLogout}
-          />
+          {panel}
         </>
       ) : (
         <Link to="/auth" className={styles.loginButton} aria-label="Войти">

@@ -211,11 +211,6 @@ const Header: React.FC<HeaderProps> = ({ isMobile }) => {
                     <div className={styles.userName}>
                       {user.displayName || user.name || user.username || 'Пользователь'}
                     </div>
-                    {user.role && (
-                      <div className={styles.userRole}>
-                        <span className={styles.roleBadge}>{user.role.toUpperCase()}</span>
-                      </div>
-                    )}
                   </div>
                 </div>
 
