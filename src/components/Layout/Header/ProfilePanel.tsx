@@ -1,13 +1,14 @@
 // src/components/Layout/Header/ProfilePanel.tsx
 import React, {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import styles from './ProfilePanel.module.css';
 import { isDefaultAvatar } from '../../../constants/auth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
@@ -30,9 +31,9 @@ import { lockBodyScroll, unlockBodyScroll } from '../../../lib/bodyScrollLock';
 const SUPPORT_BOT_URL = 'https://t.me/main_cherryon_bot';
 const SUPPORT_EMAIL = 'mainserev@cherryon.art';
 const FLY_MS = 480;
-const COLLAPSE_MS = 420;
-const LAND_MS = 40;
-const CONTENT_IN_AT = 240;
+const COLLAPSE_MS = 320;
+const LAND_MS = 50;
+const CONTENT_IN_AT = 280;
 const FLY_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 interface ProfilePanelProps {
@@ -82,6 +83,7 @@ type Geom = {
 
 const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
   ({ isOpen, onClose, anchorRef, user, menuItems, onLogout }, ref) => {
+    const location = useLocation();
     const panelRef = useRef<HTMLDivElement>(null);
     const surfaceRef = useRef<HTMLDivElement>(null);
     const overlayRef = useRef<HTMLDivElement>(null);
@@ -90,6 +92,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const phaseRef = useRef<AnimPhase>('idle');
     const timersRef = useRef<number[]>([]);
     const logoutAfterCloseRef = useRef(false);
+    const pathRef = useRef(location.pathname);
 
     const [avatarError, setAvatarError] = useState(false);
     const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
@@ -112,6 +115,31 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       timersRef.current.push(id);
       return id;
     };
+
+    const finishClose = useCallback(() => {
+      clearTimers();
+      setFlyStyle(null);
+      setPhaseSafe('idle');
+      setMounted(false);
+      onClose();
+      if (logoutAfterCloseRef.current) {
+        logoutAfterCloseRef.current = false;
+        onLogout();
+      }
+    }, [onClose, onLogout]);
+
+    /** Мгновенно убрать панель (навигация по ссылкам — без остатков на экране) */
+    const forceClose = useCallback(() => {
+      clearTimers();
+      setFlyStyle(null);
+      setPhaseSafe('idle');
+      setMounted(false);
+      onClose();
+      if (logoutAfterCloseRef.current) {
+        logoutAfterCloseRef.current = false;
+        onLogout();
+      }
+    }, [onClose, onLogout]);
 
     useEffect(() => {
       if (user?.avatar) {
@@ -193,43 +221,34 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       return geom;
     };
 
-    const beginClose = () => {
+    const beginClose = useCallback(() => {
       const current = phaseRef.current;
       if (current === 'collapse' || current === 'fly-out' || current === 'idle') return;
 
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const finishClose = () => {
-        setFlyStyle(null);
-        setPhaseSafe('idle');
-        setMounted(false);
-        onClose();
-        if (logoutAfterCloseRef.current) {
-          logoutAfterCloseRef.current = false;
-          onLogout();
-        }
-      };
-
       if (reduced) {
-        clearTimers();
         finishClose();
         return;
       }
 
       clearTimers();
+
+      const geom = geomRef.current || measureGeom();
+      const slot = avatarSlotRef.current;
+      const anchor = anchorRef?.current;
+      if (!geom || !slot || !anchor) {
+        finishClose();
+        return;
+      }
+
+      // Замер до скрытия контента (иначе visibility:hidden даёт нулевой rect)
+      const from = slot.getBoundingClientRect();
+      const to = anchor.getBoundingClientRect();
+
+      // Сразу прячем контент/полоску/неон — остаётся схлопывание фона
       setPhaseSafe('collapse');
 
       addTimer(() => {
-        const geom = geomRef.current || measureGeom();
-        const slot = avatarSlotRef.current;
-        const anchor = anchorRef?.current;
-        if (!geom || !slot || !anchor) {
-          finishClose();
-          return;
-        }
-
-        const from = slot.getBoundingClientRect();
-        const to = anchor.getBoundingClientRect();
-
         setFlyStyle({
           position: 'fixed',
           left: from.left,
@@ -243,7 +262,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
           overflow: 'hidden',
           pointerEvents: 'none',
           transition: 'none',
-          boxShadow: '0 10px 28px rgba(0,0,0,0.32)',
+          boxShadow: '0 4px 14px rgba(0,0,0,0.22)',
         });
         setPhaseSafe('fly-out');
 
@@ -258,12 +277,14 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
                     width: to.width,
                     height: to.height,
                     borderRadius: geom.anchorRadius,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
                     transition: [
                       `left ${FLY_MS}ms ${FLY_EASING}`,
                       `top ${FLY_MS}ms ${FLY_EASING}`,
                       `width ${FLY_MS}ms ${FLY_EASING}`,
                       `height ${FLY_MS}ms ${FLY_EASING}`,
                       `border-radius ${FLY_MS}ms ${FLY_EASING}`,
+                      `box-shadow ${FLY_MS}ms ${FLY_EASING}`,
                     ].join(', '),
                   }
                 : prev,
@@ -273,11 +294,26 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
 
         addTimer(() => {
           finishClose();
-        }, FLY_MS);
+        }, FLY_MS + 40);
       }, COLLAPSE_MS);
-    };
+    }, [anchorRef, finishClose]);
 
-    useImperativeHandle(ref, () => ({ requestClose: beginClose }), [onClose, onLogout]);
+    useImperativeHandle(
+      ref,
+      () => ({
+        requestClose: beginClose,
+      }),
+      [beginClose],
+    );
+
+    // Смена роута во время открытого меню — мгновенно убрать остатки анимации
+    useEffect(() => {
+      if (pathRef.current === location.pathname) return;
+      pathRef.current = location.pathname;
+      if (mounted || phaseRef.current !== 'idle') {
+        forceClose();
+      }
+    }, [location.pathname, mounted, forceClose]);
 
     useEffect(() => {
       const handleEsc = (e: KeyboardEvent) => {
@@ -362,10 +398,10 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       });
 
       addTimer(() => {
-        setFlyStyle(null);
-        // Сначала фон появляется размером аватара, затем растёт
+        // Фон появляется под клоном, клон держим до старта expand — без вспышки полоски
         setPhaseSafe('land');
         addTimer(() => {
+          setFlyStyle(null);
           setPhaseSafe('expand');
           addTimer(() => setPhaseSafe('ready'), CONTENT_IN_AT);
         }, LAND_MS);
@@ -383,9 +419,9 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const mainMenuItems = menuItems.slice(0, 4);
     const additionalMenuItems = menuItems.slice(4);
     const displayName = user.displayName || user.name || user.username || 'Пользователь';
-    const showSlotAvatar =
-      phase === 'land' || phase === 'expand' || phase === 'ready' || phase === 'collapse';
+    const showSlotAvatar = phase === 'expand' || phase === 'ready';
     const contentVisible = phase === 'ready';
+    const chromeVisible = phase === 'expand' || phase === 'ready';
 
     const renderIcon = (itemId: string, iconName?: string, size: number = 18) => {
       switch (itemId) {
@@ -491,7 +527,11 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
         >
           <div ref={surfaceRef} className={styles.panelSurface} aria-hidden />
 
-          <div className={styles.panelContent}>
+          <div
+            className={`${styles.panelContent} ${
+              chromeVisible ? styles.panelContentVisible : styles.panelContentHidden
+            }`}
+          >
             <button
               className={styles.closeButton}
               onClick={beginClose}
@@ -500,7 +540,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
               <X size={20} strokeWidth={1.5} />
             </button>
 
-            <div className={styles.header}>
+            <div className={`${styles.header} ${contentVisible ? styles.headerReady : ''}`}>
               <div
                 ref={avatarSlotRef}
                 className={`${styles.avatarWrapper} ${
@@ -531,7 +571,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
                     to={item.path}
                     className={styles.menuItem}
                     style={{ ['--i' as string]: index }}
-                    onClick={beginClose}
+                    onClick={forceClose}
                   >
                     <span className={styles.menuIcon}>{renderIcon(item.id, item.icon, 18)}</span>
                     <span className={styles.menuLabel}>{item.label}</span>
@@ -555,7 +595,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
                       to={item.path}
                       className={styles.menuItem}
                       style={{ ['--i' as string]: index }}
-                      onClick={beginClose}
+                      onClick={forceClose}
                     >
                       <span className={styles.menuIcon}>
                         {renderIcon(item.id, item.icon, 18)}
