@@ -1,18 +1,18 @@
-/* ProfilePanel — аватар летит отдельно, фон scale от аватара */
+/* ProfilePanel — один жест: круг от аватара + sheet справа */
 
 .overlay {
   position: fixed;
   inset: 0;
+  z-index: 999;
   background: color-mix(in srgb, var(--color-bg) 48%, rgba(0, 0, 0, 0.42));
   backdrop-filter: blur(8px) saturate(1.02);
   -webkit-backdrop-filter: blur(8px) saturate(1.02);
-  z-index: 999;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   transition:
     opacity 0.28s ease,
     visibility 0.28s;
-  pointer-events: none;
 }
 
 .overlay.visible {
@@ -20,12 +20,12 @@
   visibility: visible;
   pointer-events: auto;
   transition:
-    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.4s;
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.45s;
 }
 
 .overlay.fading {
-  opacity: 0.55;
+  opacity: 0;
   pointer-events: none;
   transition:
     opacity 0.36s cubic-bezier(0.4, 0, 0.2, 1),
@@ -34,8 +34,13 @@
 
 .panel {
   --reveal-x: 50%;
-  --reveal-y: 120px;
-  --reveal-scale: 0.08;
+  --reveal-y: 72px;
+  --reveal-r: 20px;
+  --reveal-r-max: 1200px;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --open-ms: 700ms;
+  --close-ms: 360ms;
+
   position: fixed;
   top: 0;
   right: 0;
@@ -54,23 +59,29 @@
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
+  transform: translateX(10px);
 }
 
-.panel.open {
+.panel.mounted {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
+  transform: translateX(0);
+  transition:
+    opacity 0.2s ease,
+    transform 0.45s var(--motion-ease);
 }
 
-.panel.phaseFlyIn,
-.panel.phaseFlyOut {
+.panel.closing {
   pointer-events: none;
+  opacity: 0;
+  transform: translateX(8px);
+  transition:
+    opacity 0.28s ease 0.08s,
+    transform var(--close-ms) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Фон кругом от аватара (clip-path) — без scale-прямоугольника и вертикального «шва» */
 .panelSurface {
-  --reveal-r: 50px;
-  --reveal-r-max: 1200px;
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -85,41 +96,20 @@
   box-shadow:
     -12px 0 40px rgba(0, 0, 0, 0.35),
     inset 1px 0 0 rgba(255, 255, 255, 0.04);
-  opacity: 0;
-  clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
-  will-change: clip-path, opacity;
+  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  opacity: 1;
   pointer-events: none;
+  will-change: clip-path;
 }
 
-.panel.phaseFlyIn .panelSurface {
-  opacity: 0;
-  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
-  transition: none;
-}
-
-.panel.phaseLand .panelSurface {
-  opacity: 1;
-  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
-  transition: none;
-}
-
-.panel.phaseExpand .panelSurface,
-.panel.phaseReady .panelSurface {
-  opacity: 1;
+.panel.expanded .panelSurface {
   clip-path: circle(var(--reveal-r-max) at var(--reveal-x) var(--reveal-y));
-  transition: clip-path 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: clip-path var(--open-ms) var(--motion-ease);
 }
 
-.panel.phaseCollapse .panelSurface {
-  opacity: 1;
+.panel.closing .panelSurface {
   clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
-  transition: clip-path 0.36s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.panel.phaseFlyOut .panelSurface {
-  opacity: 0;
-  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
-  transition: opacity 0.12s ease;
+  transition: clip-path var(--close-ms) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .panelContent {
@@ -137,41 +127,21 @@
   scrollbar-color: color-mix(in srgb, var(--color-text) 25%, transparent) transparent;
 }
 
-/* Контент (и разделитель) только после раскрытия фона — иначе «полоска» раньше меню */
-.panelContentHidden {
+/* Контент одним блоком после раскрытия */
+.contentHidden {
   opacity: 0;
-  visibility: hidden;
+  transform: translateY(10px);
   pointer-events: none;
   transition: none;
 }
 
-.panelContentVisible {
+.contentVisible {
   opacity: 1;
-  visibility: visible;
+  transform: translateY(0);
   pointer-events: auto;
   transition:
-    opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.35s;
-}
-
-.panel.phaseCollapse .panelContent,
-.panel.phaseFlyOut .panelContent {
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transition: opacity 0.12s ease, visibility 0.12s !important;
-}
-
-.flyingAvatar {
-  z-index: 1100;
-  will-change: left, top, width, height, border-radius;
-}
-
-.flyingAvatarMedia {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
+    opacity 0.32s var(--motion-ease),
+    transform 0.32s var(--motion-ease);
 }
 
 .closeButton {
@@ -188,21 +158,10 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  z-index: 2;
   transition:
     background 0.2s ease,
-    border-color 0.2s ease,
-    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
-  z-index: 2;
-  opacity: 0;
-  transform: scale(0.85);
-  pointer-events: none;
-}
-
-.panel.phaseReady .closeButton {
-  opacity: 1;
-  transform: scale(1);
-  pointer-events: auto;
+    border-color 0.2s ease;
 }
 
 .closeButton:hover {
@@ -217,12 +176,7 @@
   gap: 14px;
   padding: 12px 8px 20px;
   margin-bottom: 8px;
-  border-bottom: 1px solid transparent;
-}
-
-.header.headerReady {
-  border-bottom-color: var(--color-glass-border);
-  transition: border-bottom-color 0.35s ease 0.05s;
+  border-bottom: 1px solid var(--color-glass-border);
 }
 
 .avatarWrapper {
@@ -234,15 +188,6 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
   flex-shrink: 0;
   background: var(--color-surface-alt);
-}
-
-.avatarSlotHidden {
-  opacity: 0;
-}
-
-.avatarSlotVisible {
-  opacity: 1;
-  transition: opacity 0.12s ease;
 }
 
 .avatar,
@@ -372,82 +317,18 @@
   display: flex;
 }
 
-.contentHide {
-  pointer-events: none;
-}
-
-.userInfo.contentHide {
-  opacity: 0;
-  transform: translateY(12px) scale(0.97);
-  filter: blur(2px);
-}
-
-.userInfo.contentShow {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  filter: blur(0);
-  transition:
-    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) 40ms,
-    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 40ms,
-    filter 0.4s ease 40ms;
-}
-
-.menuSection.contentHide .sectionTitle,
-.menuSection.contentHide .menuItem,
-.logoutButton.contentHide {
-  opacity: 0;
-  transform: translateY(16px) scale(0.96);
-}
-
-.menuSection.contentShow .sectionTitle {
-  animation: itemIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: 30ms;
-}
-
-.menuSection.contentShow .menuItem {
-  animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(80ms + var(--i, 0) * 70ms);
-}
-
-.logoutButton.contentShow {
-  animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: 280ms;
-}
-
-.panel.phaseCollapse .userInfo,
-.panel.phaseCollapse .menuSection .sectionTitle,
-.panel.phaseCollapse .menuSection .menuItem,
-.panel.phaseCollapse .logoutButton,
-.panel.phaseCollapse .closeButton,
-.panel.phaseFlyOut .userInfo,
-.panel.phaseFlyOut .menuSection .sectionTitle,
-.panel.phaseFlyOut .menuSection .menuItem,
-.panel.phaseFlyOut .logoutButton,
-.panel.phaseFlyOut .closeButton {
-  opacity: 0 !important;
-  transform: translateY(8px) scale(0.98) !important;
-  filter: none !important;
-  animation: none !important;
-  transition:
-    opacity 0.22s ease,
-    transform 0.22s ease !important;
-  pointer-events: none !important;
-}
-
-@keyframes itemIn {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @media (max-width: 1023px) {
   .panel {
     width: 100vw;
+    transform: translateY(8px);
+  }
+
+  .panel.mounted {
+    transform: translateY(0);
+  }
+
+  .panel.closing {
+    transform: translateY(8px);
   }
 
   .panelSurface {
@@ -464,23 +345,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .overlay,
+  .panel,
   .panelSurface,
-  .contentShow,
-  .menuItem,
-  .logoutButton,
-  .closeButton {
+  .panelContent,
+  .contentVisible {
     transition: none !important;
-    animation: none !important;
   }
 
+  .panel.mounted {
+    transform: none;
+  }
+
+  .panel.expanded .panelSurface,
   .panel.open .panelSurface {
-    opacity: 1;
-    transform: none;
-    border-radius: 0;
-  }
-
-  .panel.phaseReady .closeButton {
-    opacity: 1;
-    transform: none;
+    clip-path: none;
   }
 }

@@ -31,11 +31,11 @@ import { lockBodyScroll, unlockBodyScroll } from '../../../lib/bodyScrollLock';
 
 const SUPPORT_BOT_URL = 'https://t.me/main_cherryon_bot';
 const SUPPORT_EMAIL = 'mainserev@cherryon.art';
-const FLY_MS = 420;
-const COLLAPSE_MS = 360;
-const LAND_MS = 40;
-const CONTENT_IN_AT = 680; // почти конец expand (0.7s)
-const FLY_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+/** Один жест: круг от аватара (как ThemeToggle) */
+const OPEN_MS = 700;
+const CLOSE_MS = 360;
+const EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 interface ProfilePanelProps {
   isOpen: boolean;
@@ -63,46 +63,27 @@ export type ProfilePanelHandle = {
   requestClose: () => void;
 };
 
-type AnimPhase =
-  | 'idle'
-  | 'fly-in'
-  | 'land'
-  | 'expand'
-  | 'ready'
-  | 'collapse'
-  | 'fly-out';
-
-type Geom = {
-  originX: number;
-  originY: number;
-  startR: number;
-  from: DOMRect;
-  to: DOMRect;
-  anchorRadius: string;
-};
+type Phase = 'closed' | 'opening' | 'open' | 'closing';
 
 const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
   ({ isOpen, onClose, anchorRef, user, menuItems, onLogout }, ref) => {
     const location = useLocation();
     const panelRef = useRef<HTMLDivElement>(null);
-    const overlayRef = useRef<HTMLDivElement>(null);
-    const avatarSlotRef = useRef<HTMLDivElement>(null);
     const closeBtnRef = useRef<HTMLButtonElement>(null);
-    const geomRef = useRef<Geom | null>(null);
-    const phaseRef = useRef<AnimPhase>('idle');
+    const phaseRef = useRef<Phase>('closed');
     const timersRef = useRef<number[]>([]);
+    const runIdRef = useRef(0);
     const logoutAfterCloseRef = useRef(false);
     const pathRef = useRef(location.pathname);
-    const runIdRef = useRef(0);
     const restoreFocusRef = useRef<HTMLElement | null>(null);
 
     const [avatarError, setAvatarError] = useState(false);
     const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
-    const [phase, setPhase] = useState<AnimPhase>('idle');
-    const [flyStyle, setFlyStyle] = useState<React.CSSProperties | null>(null);
+    const [phase, setPhase] = useState<Phase>('closed');
     const [mounted, setMounted] = useState(false);
+    const [expanded, setExpanded] = useState(false);
 
-    const setPhaseSafe = (next: AnimPhase) => {
+    const setPhaseSafe = (next: Phase) => {
       phaseRef.current = next;
       setPhase(next);
     };
@@ -118,18 +99,57 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       return id;
     };
 
+    const prefersReducedMotion = () =>
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const applyRevealOrigin = useCallback(() => {
+      const panel = panelRef.current;
+      const anchor = anchorRef?.current;
+      if (!panel) return;
+
+      const panelRect = panel.getBoundingClientRect();
+      let originX = panelRect.width - 48;
+      let originY = 72;
+      let startR = 20;
+
+      if (anchor) {
+        const a = anchor.getBoundingClientRect();
+        originX = a.left + a.width / 2 - panelRect.left;
+        originY = a.top + a.height / 2 - panelRect.top;
+        startR = Math.max(a.width, a.height) / 2 + 1;
+      }
+
+      const maxR =
+        Math.ceil(
+          Math.hypot(
+            Math.max(originX, panelRect.width - originX),
+            Math.max(originY, panelRect.height - originY),
+          ),
+        ) + 32;
+
+      panel.style.setProperty('--reveal-x', `${originX}px`);
+      panel.style.setProperty('--reveal-y', `${originY}px`);
+      panel.style.setProperty('--reveal-r', `${startR}px`);
+      panel.style.setProperty('--reveal-r-max', `${maxR}px`);
+      panel.style.setProperty('--motion-ease', EASING);
+      panel.style.setProperty('--open-ms', `${OPEN_MS}ms`);
+      panel.style.setProperty('--close-ms', `${CLOSE_MS}ms`);
+    }, [anchorRef]);
+
     const finishClose = useCallback(() => {
       clearTimers();
       runIdRef.current += 1;
-      setFlyStyle(null);
-      setPhaseSafe('idle');
+      setExpanded(false);
+      setPhaseSafe('closed');
       setMounted(false);
       onClose();
+
       const focusEl = restoreFocusRef.current;
       restoreFocusRef.current = null;
       if (focusEl && typeof focusEl.focus === 'function') {
         requestAnimationFrame(() => focusEl.focus());
       }
+
       if (logoutAfterCloseRef.current) {
         logoutAfterCloseRef.current = false;
         onLogout();
@@ -139,6 +159,35 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const forceClose = useCallback(() => {
       finishClose();
     }, [finishClose]);
+
+    const beginClose = useCallback(() => {
+      const current = phaseRef.current;
+      if (current === 'closed' || current === 'closing') return;
+
+      // Mid-open interrupt — без кривой обратной анимации
+      if (current === 'opening') {
+        forceClose();
+        return;
+      }
+
+      if (prefersReducedMotion()) {
+        finishClose();
+        return;
+      }
+
+      clearTimers();
+      const runId = runIdRef.current;
+      applyRevealOrigin();
+      setExpanded(false);
+      setPhaseSafe('closing');
+
+      addTimer(() => {
+        if (runId !== runIdRef.current) return;
+        finishClose();
+      }, CLOSE_MS + 20);
+    }, [applyRevealOrigin, finishClose, forceClose]);
+
+    useImperativeHandle(ref, () => ({ requestClose: beginClose }), [beginClose]);
 
     useEffect(() => {
       if (user?.avatar) {
@@ -160,159 +209,26 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       }
     }, [user?.avatar]);
 
-    // Scroll-lock только по mounted — не на каждую phase
     useEffect(() => {
       if (!mounted) return;
       lockBodyScroll();
       return () => unlockBodyScroll();
     }, [mounted]);
 
-    const measureGeom = (): Geom | null => {
-      const panel = panelRef.current;
-      const slot = avatarSlotRef.current;
-      const anchor = anchorRef?.current;
-      if (!panel || !slot || !anchor) return null;
-
-      const prevVis = panel.style.visibility;
-      const prevOp = panel.style.opacity;
-      const prevPe = panel.style.pointerEvents;
-      panel.style.visibility = 'visible';
-      panel.style.opacity = '1';
-      panel.style.pointerEvents = 'none';
-
-      const from = anchor.getBoundingClientRect();
-      const to = slot.getBoundingClientRect();
-      const panelRect = panel.getBoundingClientRect();
-      const originX = to.left + to.width / 2 - panelRect.left;
-      const originY = to.top + to.height / 2 - panelRect.top;
-      const startR = Math.max(to.width, to.height) / 2 + 1;
-      const maxR =
-        Math.ceil(
-          Math.hypot(
-            Math.max(originX, panelRect.width - originX),
-            Math.max(originY, panelRect.height - originY),
-          ),
-        ) + 24;
-
-      panel.style.visibility = prevVis;
-      panel.style.opacity = prevOp;
-      panel.style.pointerEvents = prevPe;
-
-      panel.style.setProperty('--reveal-x', `${originX}px`);
-      panel.style.setProperty('--reveal-y', `${originY}px`);
-      panel.style.setProperty('--reveal-r', `${startR}px`);
-      panel.style.setProperty('--reveal-r-max', `${maxR}px`);
-
-      const geom: Geom = {
-        originX,
-        originY,
-        startR,
-        from,
-        to,
-        anchorRadius: getComputedStyle(anchor).borderRadius || '10px',
-      };
-      geomRef.current = geom;
-      return geom;
-    };
-
-    const beginClose = useCallback(() => {
-      const current = phaseRef.current;
-      if (current === 'collapse' || current === 'fly-out' || current === 'idle') return;
-
-      // Во время открытия — мгновенно, без кривого замера слота
-      if (current === 'fly-in' || current === 'land' || current === 'expand') {
-        forceClose();
-        return;
-      }
-
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced) {
-        finishClose();
-        return;
-      }
-
-      clearTimers();
-      const runId = runIdRef.current;
-
-      const geom = geomRef.current || measureGeom();
-      const slot = avatarSlotRef.current;
-      const anchor = anchorRef?.current;
-      if (!geom || !slot || !anchor) {
-        finishClose();
-        return;
-      }
-
-      const from = slot.getBoundingClientRect();
-      const to = anchor.getBoundingClientRect();
-
-      // Handoff сразу: flying поверх слота, слот прячем — без «дыры» на collapse
-      setFlyStyle({
-        position: 'fixed',
-        left: from.left,
-        top: from.top,
-        width: from.width,
-        height: from.height,
-        borderRadius: '30px',
-        zIndex: 1100,
-        margin: 0,
-        padding: 0,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        transition: 'none',
-        boxShadow: '0 4px 14px rgba(0,0,0,0.22)',
-      });
-      setPhaseSafe('collapse');
-
-      addTimer(() => {
-        if (runId !== runIdRef.current) return;
-        setPhaseSafe('fly-out');
-
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            if (runId !== runIdRef.current) return;
-            setFlyStyle((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    left: to.left,
-                    top: to.top,
-                    width: to.width,
-                    height: to.height,
-                    borderRadius: geom.anchorRadius,
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
-                    transition: [
-                      `left ${FLY_MS}ms ${FLY_EASING}`,
-                      `top ${FLY_MS}ms ${FLY_EASING}`,
-                      `width ${FLY_MS}ms ${FLY_EASING}`,
-                      `height ${FLY_MS}ms ${FLY_EASING}`,
-                      `border-radius ${FLY_MS}ms ${FLY_EASING}`,
-                      `box-shadow ${FLY_MS}ms ${FLY_EASING}`,
-                    ].join(', '),
-                  }
-                : prev,
-            );
-          });
-        });
-
-        addTimer(() => {
-          if (runId !== runIdRef.current) return;
-          finishClose();
-        }, FLY_MS + 40);
-      }, COLLAPSE_MS);
-    }, [anchorRef, finishClose, forceClose]);
-
-    useImperativeHandle(ref, () => ({ requestClose: beginClose }), [beginClose]);
-
     useEffect(() => {
       if (pathRef.current === location.pathname) return;
       pathRef.current = location.pathname;
-      if (mounted || phaseRef.current !== 'idle') forceClose();
+      if (mounted || phaseRef.current !== 'closed') forceClose();
     }, [location.pathname, mounted, forceClose]);
 
     useEffect(() => {
       const onKey = (e: KeyboardEvent) => {
-        if (e.key === 'Escape' && mounted) beginClose();
-        if (e.key !== 'Tab' || !mounted || phaseRef.current !== 'ready') return;
+        if (!mounted) return;
+        if (e.key === 'Escape') {
+          beginClose();
+          return;
+        }
+        if (e.key !== 'Tab' || phaseRef.current !== 'open') return;
         const panel = panelRef.current;
         if (!panel) return;
         const focusables = panel.querySelectorAll<HTMLElement>(
@@ -335,8 +251,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
 
     useEffect(() => {
       const onDown = (event: MouseEvent) => {
-        if (!mounted) return;
-        if (phaseRef.current !== 'ready') return;
+        if (!mounted || phaseRef.current !== 'open') return;
         if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
           beginClose();
         }
@@ -346,127 +261,65 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     }, [mounted, beginClose]);
 
     useEffect(() => {
-      if (phase === 'ready') {
+      if (phase === 'open') {
         closeBtnRef.current?.focus({ preventScroll: true });
       }
     }, [phase]);
 
-    // Открытие
+    // Open
     useLayoutEffect(() => {
       if (!isOpen || !user) return;
-      if (phaseRef.current !== 'idle') return;
+      if (phaseRef.current !== 'closed') return;
 
       clearTimers();
       const runId = ++runIdRef.current;
       restoreFocusRef.current =
         (document.activeElement as HTMLElement) || anchorRef?.current || null;
+
       setMounted(true);
+      setExpanded(false);
+      applyRevealOrigin();
 
-      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduced || !anchorRef?.current) {
-        setPhaseSafe('ready');
-        setFlyStyle(null);
+      if (prefersReducedMotion()) {
+        setPhaseSafe('open');
+        setExpanded(true);
         return;
       }
 
-      const geom = measureGeom();
-      if (!geom || geom.to.width < 8) {
-        // слот ещё не измерен — без анимации
-        setPhaseSafe('ready');
-        setFlyStyle(null);
-        return;
-      }
+      setPhaseSafe('opening');
 
-      setFlyStyle({
-        position: 'fixed',
-        left: geom.from.left,
-        top: geom.from.top,
-        width: geom.from.width,
-        height: geom.from.height,
-        borderRadius: geom.anchorRadius,
-        zIndex: 1100,
-        margin: 0,
-        padding: 0,
-        overflow: 'hidden',
-        pointerEvents: 'none',
-        transition: 'none',
-        boxShadow: '0 8px 20px rgba(0,0,0,0.25)',
-      });
-      setPhaseSafe('fly-in');
-
+      // Кадр со startR, затем expand (один жест)
       const raf = requestAnimationFrame(() => {
         requestAnimationFrame(() => {
           if (runId !== runIdRef.current) return;
-          setFlyStyle((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  left: geom.to.left,
-                  top: geom.to.top,
-                  width: geom.to.width,
-                  height: geom.to.height,
-                  borderRadius: '30px',
-                  transition: [
-                    `left ${FLY_MS}ms ${FLY_EASING}`,
-                    `top ${FLY_MS}ms ${FLY_EASING}`,
-                    `width ${FLY_MS}ms ${FLY_EASING}`,
-                    `height ${FLY_MS}ms ${FLY_EASING}`,
-                    `border-radius ${FLY_MS}ms ${FLY_EASING}`,
-                  ].join(', '),
-                }
-              : prev,
-          );
+          setExpanded(true);
         });
       });
 
       addTimer(() => {
         if (runId !== runIdRef.current) return;
-        setPhaseSafe('land');
-        addTimer(() => {
-          if (runId !== runIdRef.current) return;
-          setFlyStyle(null);
-          setPhaseSafe('expand');
-          addTimer(() => {
-            if (runId !== runIdRef.current) return;
-            setPhaseSafe('ready');
-          }, CONTENT_IN_AT);
-        }, LAND_MS);
-      }, FLY_MS);
+        setPhaseSafe('open');
+      }, OPEN_MS);
 
-      return () => {
-        cancelAnimationFrame(raf);
-        // не clearTimers здесь при unmount-only: смена user не должна рвать run
-      };
+      return () => cancelAnimationFrame(raf);
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
 
-    // если панель закрыли снаружи (isOpen false) пока mounted — дочистить
+    // Parent closed while mounted
     useEffect(() => {
       if (isOpen || !mounted) return;
-      const current = phaseRef.current;
-      if (current === 'ready') {
-        beginClose();
-        return;
-      }
-      if (current !== 'collapse' && current !== 'fly-out' && current !== 'idle') {
-        forceClose();
-      }
+      if (phaseRef.current === 'open') beginClose();
+      else if (phaseRef.current === 'opening') forceClose();
     }, [isOpen, mounted, beginClose, forceClose]);
 
-    if (!user || (!isOpen && !mounted && phase === 'idle')) return null;
+    if (!user || (!isOpen && !mounted && phase === 'closed')) return null;
 
     const mainMenuItems = menuItems.slice(0, 4);
     const additionalMenuItems = menuItems.slice(4);
     const displayName = user.displayName || user.name || user.username || 'Пользователь';
-    // На land слот уже виден под fly — без мигания при handoff
-    const showSlotAvatar =
-      phase === 'land' || phase === 'expand' || phase === 'ready';
-    const contentVisible = phase === 'ready';
-    const chromeVisible = phase === 'ready';
-    // Оверлей держим и на collapse; гасим на fly-out / idle
-    const overlayVisible =
-      mounted && phase !== 'idle' && phase !== 'fly-out';
-    const overlayFading = phase === 'collapse';
+    const contentReady = phase === 'open';
+    const overlayOn = mounted && phase !== 'closed';
+    const overlayClosing = phase === 'closing';
 
     const renderIcon = (itemId: string, iconName?: string, size: number = 18) => {
       switch (itemId) {
@@ -541,30 +394,21 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const ui = (
       <>
         <div
-          ref={overlayRef}
-          className={`${styles.overlay} ${overlayVisible ? styles.visible : ''} ${
-            overlayFading ? styles.fading : ''
+          className={`${styles.overlay} ${overlayOn ? styles.visible : ''} ${
+            overlayClosing ? styles.fading : ''
           }`}
           aria-hidden="true"
         />
-
-        {flyStyle && (
-          <div className={styles.flyingAvatar} style={flyStyle} aria-hidden>
-            {renderAvatar(styles.flyingAvatarMedia)}
-          </div>
-        )}
 
         <div
           ref={panelRef}
           className={[
             styles.panel,
-            mounted ? styles.open : '',
-            phase === 'fly-in' ? styles.phaseFlyIn : '',
-            phase === 'land' ? styles.phaseLand : '',
-            phase === 'expand' ? styles.phaseExpand : '',
-            phase === 'ready' ? styles.phaseReady : '',
-            phase === 'collapse' ? styles.phaseCollapse : '',
-            phase === 'fly-out' ? styles.phaseFlyOut : '',
+            mounted ? styles.mounted : '',
+            expanded ? styles.expanded : '',
+            phase === 'opening' ? styles.opening : '',
+            phase === 'open' ? styles.open : '',
+            phase === 'closing' ? styles.closing : '',
           ]
             .filter(Boolean)
             .join(' ')}
@@ -576,7 +420,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
 
           <div
             className={`${styles.panelContent} ${
-              chromeVisible ? styles.panelContentVisible : styles.panelContentHidden
+              contentReady ? styles.contentVisible : styles.contentHidden
             }`}
           >
             <button
@@ -584,42 +428,28 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
               className={styles.closeButton}
               onClick={beginClose}
               aria-label="Закрыть панель"
+              tabIndex={contentReady ? 0 : -1}
             >
               <X size={20} strokeWidth={1.5} />
             </button>
 
-            <div className={`${styles.header} ${contentVisible ? styles.headerReady : ''}`}>
-              <div
-                ref={avatarSlotRef}
-                className={`${styles.avatarWrapper} ${
-                  showSlotAvatar ? styles.avatarSlotVisible : styles.avatarSlotHidden
-                }`}
-              >
-                {renderAvatar(styles.avatar)}
-              </div>
-              <div
-                className={`${styles.userInfo} ${
-                  contentVisible ? styles.contentShow : styles.contentHide
-                }`}
-              >
+            <div className={styles.header}>
+              <div className={styles.avatarWrapper}>{renderAvatar(styles.avatar)}</div>
+              <div className={styles.userInfo}>
                 <h2 className={styles.userName}>{displayName}</h2>
               </div>
             </div>
 
-            <div
-              className={`${styles.menuSection} ${
-                contentVisible ? styles.contentShow : styles.contentHide
-              }`}
-            >
+            <div className={styles.menuSection}>
               <h3 className={styles.sectionTitle}>Аккаунт</h3>
               <nav className={styles.menuNav}>
-                {mainMenuItems.map((item, index) => (
+                {mainMenuItems.map((item) => (
                   <Link
                     key={item.id}
                     to={item.path}
                     className={styles.menuItem}
-                    style={{ ['--i' as string]: index }}
                     onClick={forceClose}
+                    tabIndex={contentReady ? 0 : -1}
                   >
                     <span className={styles.menuIcon}>{renderIcon(item.id, item.icon, 18)}</span>
                     <span className={styles.menuLabel}>{item.label}</span>
@@ -630,20 +460,16 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
             </div>
 
             {additionalMenuItems.length > 0 && (
-              <div
-                className={`${styles.menuSection} ${
-                  contentVisible ? styles.contentShow : styles.contentHide
-                }`}
-              >
+              <div className={styles.menuSection}>
                 <h3 className={styles.sectionTitle}>Дополнительно</h3>
                 <nav className={styles.menuNav}>
-                  {additionalMenuItems.map((item, index) => (
+                  {additionalMenuItems.map((item) => (
                     <Link
                       key={item.id}
                       to={item.path}
                       className={styles.menuItem}
-                      style={{ ['--i' as string]: index }}
                       onClick={forceClose}
+                      tabIndex={contentReady ? 0 : -1}
                     >
                       <span className={styles.menuIcon}>
                         {renderIcon(item.id, item.icon, 18)}
@@ -656,17 +482,13 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
               </div>
             )}
 
-            <div
-              className={`${styles.menuSection} ${
-                contentVisible ? styles.contentShow : styles.contentHide
-              }`}
-            >
+            <div className={styles.menuSection}>
               <h3 className={styles.sectionTitle}>Контакты</h3>
               <div className={styles.menuNav}>
                 <a
                   href={`mailto:${SUPPORT_EMAIL}`}
                   className={styles.menuItem}
-                  style={{ ['--i' as string]: 0 }}
+                  tabIndex={contentReady ? 0 : -1}
                 >
                   <span className={styles.menuIcon}>
                     <Mail size={18} strokeWidth={1.5} />
@@ -678,7 +500,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
                   target="_blank"
                   rel="noopener noreferrer"
                   className={styles.menuItem}
-                  style={{ ['--i' as string]: 1 }}
+                  tabIndex={contentReady ? 0 : -1}
                 >
                   <span className={styles.menuIcon}>
                     <Send size={18} strokeWidth={1.5} />
@@ -689,13 +511,12 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
             </div>
 
             <button
-              className={`${styles.logoutButton} ${
-                contentVisible ? styles.contentShow : styles.contentHide
-              }`}
+              className={styles.logoutButton}
               onClick={() => {
                 logoutAfterCloseRef.current = true;
                 beginClose();
               }}
+              tabIndex={contentReady ? 0 : -1}
             >
               <span className={styles.logoutIcon}>
                 <LogOut size={18} strokeWidth={1.5} />

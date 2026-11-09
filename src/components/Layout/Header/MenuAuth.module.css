@@ -33,15 +33,16 @@
   transform: translateY(-2px);
 }
 
-/* Активное состояние (когда панель открыта) */
+/* Активное состояние (когда панель открыта) — аватар остаётся на месте */
 .loginButton.active {
   transform: translateY(-2px);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent);
 }
 
-/* Скрываем исходный аватар на время перелёта / открытой панели */
-.avatarHidden {
-  opacity: 0 !important;
-  pointer-events: none;
+.mobileAvatarButton.active {
+  transform: translateY(-2px);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
 
 /* Аватар внутри десктопной кнопки */
