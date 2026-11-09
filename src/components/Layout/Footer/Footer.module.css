@@ -322,11 +322,11 @@
   background: var(--color-accent);
   color: white;
   box-shadow: 0 4px 15px rgba(77, 171, 247, 0.3);
-  transform: translateX(-50%) translateY(-2px);
+  transform: translateX(-50%);
 }
 
 .hideFooterButton:active {
-  transform: translateX(-50%) translateY(0);
+  transform: translateX(-50%);
 }
 
 .hideFooterButton:hover .arrowIcon {

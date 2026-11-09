@@ -735,7 +735,7 @@
   background: color-mix(in srgb, var(--color-accent) 22%, transparent);
   border-color: var(--color-accent);
   color: var(--color-text);
-  transform: translateY(-1px);
+  transform: none;
 }
 
 .serviceAction:active {
@@ -919,7 +919,7 @@
 }
 
 .order:hover {
-  transform: translateY(-3px);
+  transform: none;
   background: linear-gradient(135deg, var(--color-accent-hover) 0%, var(--color-accent) 100%);
 }
 
@@ -928,7 +928,7 @@
 }
 
 .order:active {
-  transform: translateY(-1px);
+  transform: none;
 }
 
 .auth {
@@ -943,7 +943,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-accent);
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.1);
 }
 
@@ -1075,7 +1075,7 @@
 }
 
 .ctaButtonPrimary:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
 }
 
@@ -2052,7 +2052,7 @@
   background: var(--color-surface);
   color: var(--color-text);
   border-color: var(--color-accent);
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 5px 18px rgba(0, 0, 0, 0.1);
   text-decoration: none;
 }

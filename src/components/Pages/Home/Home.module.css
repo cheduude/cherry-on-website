@@ -181,7 +181,6 @@ body {
 
 .primaryButton:hover,
 .primaryButton:active {
-  transform: translateY(-3px);
   box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
 }
 
@@ -581,7 +580,6 @@ body {
 .seeAllButton:hover {
   /* background: var(--color-home-seeall-btn-hover-bg);
   color: var(--color-home-seeall-btn-hover-text); */
-  transform: translateY(-3px);
   box-shadow: var(--shadow-soft);
 }
 
@@ -769,7 +767,6 @@ body {
 
 .allReviewsButton:hover,
 .allReviewsButton:active {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-soft);
 }
 
@@ -799,7 +796,6 @@ body {
 
 .addReviewButton:hover,
 .addReviewButton:active {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-soft);
 }
 
@@ -910,7 +906,6 @@ font-size: 0.75rem;
 }
 
 .addFirstReviewButton:hover {
-  transform: translateY(-2px);
   box-shadow: 0 5px 15px rgba(77, 171, 247, 0.3);
 }
 
@@ -1293,20 +1288,11 @@ font-size: 0.75rem;
     transform: scale(0.98);
   }
   
-  .primaryButton:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  
-  .seeAllButton:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  
-  .allReviewsButton:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  
+  .primaryButton:active,
+  .seeAllButton:active,
+  .allReviewsButton:active,
   .addReviewButton:active {
-    transform: translateY(-1px) scale(0.98);
+    transform: scale(0.98);
   }
 }
 

@@ -526,7 +526,7 @@
 
 .ratingFilterButton:hover {
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .ratingFilterButton.active {
@@ -807,7 +807,7 @@
 .paginationButton:hover:not(:disabled) {
   background: var(--color-accent);
   color: white;
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 4px 12px rgba(77, 171, 247, 0.3);
 }
 
@@ -841,7 +841,7 @@
 
 .paginationPage:hover {
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .paginationPage.active {
@@ -962,7 +962,7 @@
 .resetFiltersButton:hover {
   background: var(--color-accent);
   color: white;
-  transform: translateY(-2px);
+  transform: none;
 }
 
 /* ===============================
@@ -1204,7 +1204,7 @@
 
 .serviceLabel:hover {
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 4px 12px rgba(77, 171, 247, 0.1);
 }
 
@@ -1298,7 +1298,7 @@
 .submitButton:active,
 .submitButton:focus-visible {
   text-decoration: none !important;
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
 }
 
@@ -1467,7 +1467,7 @@ a.submitButton:visited {
 .ctaPrimary:focus-visible {
   text-decoration: none !important;
   background: var(--color-cta-button-hover);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 12px 35px rgba(25, 118, 210, 0.4);
 }
 
@@ -1481,7 +1481,7 @@ a.submitButton:visited {
 .ctaSecondary:focus-visible {
   text-decoration: none !important;
   background: rgba(255, 255, 255, 0.1);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 /* ===============================
@@ -2043,7 +2043,7 @@ a.submitButton:visited {
   .addReviewButton:active,
   .ctaPrimary:active,
   .ctaSecondary:active {
-    transform: translateY(-1px) scale(0.98);
+    transform: scale(0.98);
   }
   
   /* Увеличение touch-целей для мобильных */

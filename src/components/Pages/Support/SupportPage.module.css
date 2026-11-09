@@ -129,7 +129,7 @@
 }
 
 .primaryButton:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
 }
 
@@ -143,7 +143,7 @@
 
 .secondaryButton:hover {
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
+  transform: none;
 }
 
 /* ===== СТАТИСТИКА ===== */
@@ -692,7 +692,7 @@
 .quickReplyButton:hover:not(:disabled) {
   background: var(--color-glass-hover);
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: var(--shadow-soft);
 }
 
@@ -757,7 +757,7 @@
 
 .scrollToBottomButton:hover {
   opacity: 1;
-  transform: translateY(-2px) scale(1.05);
+  transform: none;
   box-shadow: 0 6px 16px rgba(77, 171, 247, 0.4);
 }
 
@@ -844,7 +844,7 @@
 }
 
 .chatSubmit:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
 }
 
@@ -1202,7 +1202,7 @@
 }
 
 .contactButtonPrimary:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
 }
 
@@ -1216,7 +1216,7 @@
 
 .contactButtonSecondary:hover {
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
+  transform: none;
 }
 
 .buttonIcon {
@@ -1271,7 +1271,7 @@
 .mobileContactLink:hover {
   background: var(--color-glass-hover);
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: var(--shadow-soft);
 }
 
@@ -1318,7 +1318,7 @@
 }
 
 .contactButtonPrimary:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
 }
 
@@ -1332,7 +1332,7 @@
 
 .contactButtonSecondary:hover {
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: var(--shadow-soft);
 }
 
