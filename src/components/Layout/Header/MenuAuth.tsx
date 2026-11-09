@@ -136,7 +136,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
           <button
             ref={avatarButtonRef}
             onClick={togglePanel}
-            className={`${styles.mobileAvatarButton} ${isPanelOpen ? styles.active : ''}`}
+            className={styles.mobileAvatarButton}
             aria-label="Открыть профиль"
             aria-expanded={isPanelOpen}
           >
@@ -161,7 +161,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
         <>
           <button
             ref={avatarButtonRef}
-            className={`${styles.loginButton} ${isPanelOpen ? styles.active : ''}`}
+            className={styles.loginButton}
             onClick={togglePanel}
             aria-label="Открыть профиль"
             aria-expanded={isPanelOpen}

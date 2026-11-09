@@ -33,16 +33,12 @@
   transform: translateY(-2px);
 }
 
-/* Активное состояние (когда панель открыта) — аватар остаётся на месте */
-.loginButton.active {
-  transform: translateY(-2px);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 45%, transparent);
-}
-
-.mobileAvatarButton.active {
-  transform: translateY(-2px);
-  border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+.loginButton:focus,
+.loginButton:focus-visible,
+.mobileAvatarButton:focus,
+.mobileAvatarButton:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 /* Аватар внутри десктопной кнопки */

@@ -228,7 +228,12 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
           beginClose();
           return;
         }
-        if (e.key !== 'Tab' || phaseRef.current !== 'open') return;
+        if (
+          e.key !== 'Tab' ||
+          (phaseRef.current !== 'open' && phaseRef.current !== 'opening')
+        ) {
+          return;
+        }
         const panel = panelRef.current;
         if (!panel) return;
         const focusables = panel.querySelectorAll<HTMLElement>(
@@ -251,7 +256,8 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
 
     useEffect(() => {
       const onDown = (event: MouseEvent) => {
-        if (!mounted || phaseRef.current !== 'open') return;
+        if (!mounted) return;
+        if (phaseRef.current !== 'open' && phaseRef.current !== 'opening') return;
         if (panelRef.current && !panelRef.current.contains(event.target as Node)) {
           beginClose();
         }
@@ -261,7 +267,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     }, [mounted, beginClose]);
 
     useEffect(() => {
-      if (phase === 'open') {
+      if (phase === 'opening' || phase === 'open') {
         closeBtnRef.current?.focus({ preventScroll: true });
       }
     }, [phase]);
@@ -317,7 +323,8 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const mainMenuItems = menuItems.slice(0, 4);
     const additionalMenuItems = menuItems.slice(4);
     const displayName = user.displayName || user.name || user.username || 'Пользователь';
-    const contentReady = phase === 'open';
+    // Контент сразу с открытием — без ожидания конца circle-reveal
+    const contentReady = mounted && phase !== 'closed' && phase !== 'closing';
     const overlayOn = mounted && phase !== 'closed';
     const overlayClosing = phase === 'closing';
 

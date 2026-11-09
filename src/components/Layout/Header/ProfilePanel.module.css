@@ -127,21 +127,14 @@
   scrollbar-color: color-mix(in srgb, var(--color-text) 25%, transparent) transparent;
 }
 
-/* Контент одним блоком после раскрытия */
 .contentHidden {
   opacity: 0;
-  transform: translateY(10px);
   pointer-events: none;
-  transition: none;
 }
 
 .contentVisible {
   opacity: 1;
-  transform: translateY(0);
   pointer-events: auto;
-  transition:
-    opacity 0.32s var(--motion-ease),
-    transform 0.32s var(--motion-ease);
 }
 
 .closeButton {
