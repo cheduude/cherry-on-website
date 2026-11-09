@@ -32,21 +32,48 @@
 .theme-toggle.light .sun { opacity: 1; transform: rotate(0) scale(1); }
 .theme-toggle.light .moon { opacity: 0; transform: rotate(-90deg) scale(0.4); }
 
-::view-transition-old(root) {
+/* Telegram-like: dark expands from button, light contracts into button */
+::view-transition-old(root),
+::view-transition-new(root) {
   animation: none;
+  mix-blend-mode: normal;
+}
+
+/* → dark: новая тема растёт от кнопки */
+html[data-theme-transition="to-dark"]::view-transition-old(root) {
   z-index: 1;
 }
 
-::view-transition-new(root) {
+html[data-theme-transition="to-dark"]::view-transition-new(root) {
   z-index: 2;
-  animation: theme-reveal 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: theme-circle-expand 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes theme-reveal {
+/* → light: старая (тёмная) сжимается к кнопке */
+html[data-theme-transition="to-light"]::view-transition-old(root) {
+  z-index: 2;
+  animation: theme-circle-contract 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-theme-transition="to-light"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+@keyframes theme-circle-expand {
   from { clip-path: circle(0 at var(--theme-origin-x) var(--theme-origin-y)); }
   to { clip-path: circle(var(--theme-reveal-radius) at var(--theme-origin-x) var(--theme-origin-y)); }
 }
 
+@keyframes theme-circle-contract {
+  from { clip-path: circle(var(--theme-reveal-radius) at var(--theme-origin-x) var(--theme-origin-y)); }
+  to { clip-path: circle(0 at var(--theme-origin-x) var(--theme-origin-y)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .theme-toggle .icon { transition: none; }
+
+  html[data-theme-transition="to-dark"]::view-transition-new(root),
+  html[data-theme-transition="to-light"]::view-transition-old(root) {
+    animation: none;
+  }
 }

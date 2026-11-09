@@ -52,12 +52,15 @@ const ThemeToggle = () => {
       Math.hypot(window.innerWidth - x, window.innerHeight - y),
     ));
 
+    // to-dark: круг от кнопки; to-light: круг обратно в кнопку
+    root.dataset.themeTransition = next === 'dark' ? 'to-dark' : 'to-light';
     root.style.setProperty('--theme-origin-x', `${x}px`);
     root.style.setProperty('--theme-origin-y', `${y}px`);
     root.style.setProperty('--theme-reveal-radius', `${radius}px`);
 
     const transition = viewTransitionDocument.startViewTransition(applyTheme);
     const clearOrigin = () => {
+      delete root.dataset.themeTransition;
       root.style.removeProperty('--theme-origin-x');
       root.style.removeProperty('--theme-origin-y');
       root.style.removeProperty('--theme-reveal-radius');
