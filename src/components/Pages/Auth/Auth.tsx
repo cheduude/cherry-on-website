@@ -48,7 +48,6 @@ const Auth: React.FC = () => {
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
   const telegramButtonRef = useRef<HTMLDivElement>(null);
-  const [telegramWidgetArmed, setTelegramWidgetArmed] = useState(false);
 
   const [formData, setFormData] = useState({
     loginEmail: '',
@@ -507,39 +506,19 @@ const Auth: React.FC = () => {
                 </div>
 
                 <div className="telegram-auth-outside">
-                  {telegramWidgetArmed && (
+                  <div className="telegram-auth-container">
+                    <p className="telegram-text">Быстрый вход через Telegram</p>
+                    <div
+                      ref={telegramButtonRef}
+                      className="telegram-widget-placeholder"
+                      aria-busy={isSubmitting}
+                    />
                     <TelegramWidgetPortal
                       buttonRef={telegramButtonRef}
                       isVisible
+                      placement="inline"
                       userpic={false}
                     />
-                  )}
-                  <div className="telegram-auth-container">
-                    {!telegramWidgetArmed ? (
-                      <button
-                        type="button"
-                        className="telegram-auth-cta"
-                        onClick={() => setTelegramWidgetArmed(true)}
-                        disabled={isSubmitting}
-                      >
-                        <i className="uil uil-telegram-alt" aria-hidden="true" />
-                        Войти через Telegram
-                      </button>
-                    ) : (
-                      <div
-                        ref={telegramButtonRef}
-                        className="telegram-widget-placeholder"
-                        style={{
-                          width: '100%',
-                          maxWidth: '280px',
-                          height: '72px',
-                          margin: '0 auto',
-                          position: 'relative',
-                          backgroundColor: 'transparent',
-                        }}
-                      />
-                    )}
-                    <p className="telegram-text">Быстрый вход через Telegram</p>
                   </div>
                 </div>
               </div>

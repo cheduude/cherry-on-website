@@ -67,7 +67,6 @@ const Profile: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [success, setSuccess] = useState<string | null>(null);
   const [linkBusy, setLinkBusy] = useState(false);
-  const [telegramWidgetArmed, setTelegramWidgetArmed] = useState(false);
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -318,32 +317,18 @@ const Profile: React.FC = () => {
             Привяжите Telegram для получения уведомлений о выполнении заказа, истечении подписки
             и других важных событиях, а также для доступа к дополнительным возможностям
           </p>
-          {!telegramWidgetArmed ? (
-            <button
-              type="button"
-              className={styles.telegramCta}
-              onClick={() => setTelegramWidgetArmed(true)}
-              disabled={linkBusy}
-            >
-              <Send size={18} strokeWidth={1.7} />
-              Войти через Telegram
-            </button>
-          ) : (
-            <>
-              <div
-                ref={telegramButtonRef}
-                className={styles.telegramWidgetSlot}
-                aria-busy={linkBusy}
-              />
-              <TelegramWidgetPortal
-                buttonRef={telegramButtonRef}
-                isVisible={showTelegramLink && telegramWidgetArmed}
-                authCallbackName="onTelegramLinkAuth"
-                placement="inline"
-                userpic={false}
-              />
-            </>
-          )}
+          <div
+            ref={telegramButtonRef}
+            className={styles.telegramWidgetSlot}
+            aria-busy={linkBusy}
+          />
+          <TelegramWidgetPortal
+            buttonRef={telegramButtonRef}
+            isVisible={showTelegramLink}
+            authCallbackName="onTelegramLinkAuth"
+            placement="inline"
+            userpic={false}
+          />
           {linkBusy && <p className={styles.linkStatus}>Привязка…</p>}
         </div>
       )}

@@ -734,65 +734,47 @@ body.auth-page-isolated .main-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
   width: 100%;
 }
 
 .telegram-text {
   margin: 0;
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
   text-align: center;
+  color: #fff;
+  -webkit-text-fill-color: #fff;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.85),
+    0 2px 12px rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(0, 0, 0, 0.4);
 }
 
-.telegram-auth-cta {
+/* Слот виджета: без тёмного chrome, клики доходят до iframe */
+.telegram-widget-placeholder {
+  position: relative;
+  z-index: 1;
+  min-height: 48px;
+  width: max-content;
+  max-width: 100%;
+  margin: 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 280px;
-  margin: 0 auto;
-  height: 44px;
-  padding: 0 18px;
-  border: none;
-  border-radius: 12px;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
-  background: #54a9eb;
-  box-shadow: 0 8px 24px rgba(84, 169, 235, 0.35);
-  transition: transform 0.2s ease, filter 0.2s ease;
-}
-
-.telegram-auth-cta:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-  transform: none;
-}
-
-.telegram-auth-cta:hover {
-  filter: brightness(1.05);
-  transform: none;
-}
-
-.telegram-auth-cta .uil {
-  font-size: 22px;
-  line-height: 1;
-  margin: 0;
+  overflow: visible;
   padding: 0;
-  display: block;
-  position: relative;
-  top: 0;
+  background: transparent !important;
+  box-shadow: none;
+  border: none;
+  color-scheme: only light;
+  pointer-events: auto;
 }
 
-/* Плейсхолдер для виджета (только позиционирование) */
-.telegram-widget-placeholder {
-  pointer-events: none;
-  position: relative;
-  z-index: 1;
+.telegram-widget-placeholder iframe {
+  background: transparent !important;
+  color-scheme: only light;
 }
 
 /* Firefox специфичные стили - ТОЛЬКО ДЛЯ ВИДЖЕТА */
@@ -1119,8 +1101,7 @@ body.auth-page-isolated .main-content {
 
   .auth-layout .password-toggle,
   .auth-layout .password-toggle .uil,
-  .auth-layout .input-icon,
-  .auth-layout .telegram-auth-cta .uil {
+  .auth-layout .input-icon {
     margin: 0 !important;
   }
 }

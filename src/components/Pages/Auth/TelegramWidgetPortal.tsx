@@ -29,6 +29,7 @@ function mountTelegramScript(
 ): () => void {
   host.innerHTML = '';
   host.style.background = 'transparent';
+  host.style.colorScheme = 'only light';
 
   const script = document.createElement('script');
   script.src = 'https://telegram.org/js/telegram-widget.js?22';
