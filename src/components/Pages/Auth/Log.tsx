@@ -7,7 +7,8 @@ interface LoginFormProps {
   onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (e: React.FormEvent) => void;
   isSubmitting: boolean;
-  showTelegram: boolean;
+  /** Портал виджета (fixed) — только на лицевой стороне входа */
+  telegramPortalActive: boolean;
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({
@@ -15,12 +16,15 @@ const LoginForm: React.FC<LoginFormProps> = ({
   onInputChange,
   onSubmit,
   isSubmitting,
-  showTelegram,
+  telegramPortalActive,
 }) => {
   const telegramButtonRef = useRef<HTMLDivElement>(null);
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [showResetPlaceholder, setShowResetPlaceholder] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [telegramWidgetArmed, setTelegramWidgetArmed] = useState(false);
+  const hasPassword = formData.loginPassword.length > 0;
 
   const toggleResetForm = () => {
     setIsResetOpen((isOpen) => !isOpen);
@@ -35,8 +39,12 @@ const LoginForm: React.FC<LoginFormProps> = ({
 
   return (
     <>
-      {showTelegram && !isResetOpen && (
-        <TelegramWidgetPortal buttonRef={telegramButtonRef} isVisible />
+      {telegramPortalActive && !isResetOpen && telegramWidgetArmed && (
+        <TelegramWidgetPortal
+          buttonRef={telegramButtonRef}
+          isVisible
+          userpic={false}
+        />
       )}
       <div className="card-front">
         <div className="center-wrap">
@@ -59,17 +67,31 @@ const LoginForm: React.FC<LoginFormProps> = ({
               </div>
               <div className="form-group mt-2">
                 <input
-                  type="password"
+                  type={hasPassword && showPassword ? 'text' : 'password'}
                   name="loginPassword"
-                  className="form-style"
+                  className={`form-style${hasPassword ? ' form-style--with-toggle' : ''}`}
                   placeholder={'\u041f\u0430\u0440\u043e\u043b\u044c'}
                   value={formData.loginPassword}
-                  onChange={onInputChange}
+                  onChange={(e) => {
+                    if (!e.target.value) setShowPassword(false);
+                    onInputChange(e);
+                  }}
                   autoComplete="current-password"
                   required
                   disabled={isSubmitting}
                 />
                 <i className="input-icon uil uil-lock-alt" aria-hidden="true" />
+                {hasPassword && (
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                    tabIndex={-1}
+                  >
+                    <i className={`uil ${showPassword ? 'uil-eye-slash' : 'uil-eye'}`} aria-hidden="true" />
+                  </button>
+                )}
               </div>
               <button type="submit" className="btn mt-4" disabled={isSubmitting}>
                 {isSubmitting ? '\u041f\u043e\u0434\u043e\u0436\u0434\u0438\u0442\u0435...' : '\u0412\u043e\u0439\u0442\u0438'}
@@ -126,8 +148,18 @@ const LoginForm: React.FC<LoginFormProps> = ({
               </div>
             </div>
 
-            {showTelegram && (
-              <div className="telegram-auth-container">
+            {/* Всегда в DOM на card-front — уезжает с 3D-flip, без резкого unmount */}
+            <div className="telegram-auth-container">
+              {!telegramWidgetArmed ? (
+                <button
+                  type="button"
+                  className="telegram-auth-cta"
+                  onClick={() => setTelegramWidgetArmed(true)}
+                >
+                  <i className="uil uil-telegram-alt" aria-hidden="true" />
+                  Войти через Telegram
+                </button>
+              ) : (
                 <div
                   ref={telegramButtonRef}
                   className="telegram-widget-placeholder"
@@ -140,11 +172,11 @@ const LoginForm: React.FC<LoginFormProps> = ({
                     backgroundColor: 'transparent',
                   }}
                 />
-                <p className="telegram-text">
-                  {'\u0411\u044b\u0441\u0442\u0440\u044b\u0439 \u0432\u0445\u043e\u0434 \u0447\u0435\u0440\u0435\u0437 Telegram'}
-                </p>
-              </div>
-            )}
+              )}
+              <p className="telegram-text">
+                Быстрый вход через Telegram
+              </p>
+            </div>
           </div>
         </div>
       </div>

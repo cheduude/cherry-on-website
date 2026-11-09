@@ -5,6 +5,7 @@ import styles from './ProfilePanel.module.css';
 import { isDefaultAvatar } from '../../../constants/auth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
 import { X, LogOut, LayoutDashboard, LifeBuoy, Lock, User, Shield, Home, Wrench, Star, Phone } from 'lucide-react';
+import { lockBodyScroll, unlockBodyScroll } from '../../../lib/bodyScrollLock';
 
 interface ProfilePanelProps {
   isOpen: boolean;
@@ -67,19 +68,11 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isOpen, onClose]);
 
-  // Блокировка скролла при открытой панели
+  // Блокировка скролла при открытой панели (ref-count с burger-меню)
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
-    }
-    
-    return () => {
-      document.body.style.overflow = '';
-      document.body.style.paddingRight = '';
-    };
+    if (!isOpen) return;
+    lockBodyScroll();
+    return () => unlockBodyScroll();
   }, [isOpen]);
 
   // Закрытие при клике вне панели

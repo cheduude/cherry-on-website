@@ -146,12 +146,70 @@
   border-radius: 10px;
   color: var(--color-text);
   transition: all 0.2s;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .field input:focus {
   outline: none;
   border-color: var(--color-accent);
   box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+}
+
+.passwordField {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.passwordField input {
+  padding-right: 44px;
+}
+
+.passwordToggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.passwordToggle:hover {
+  color: var(--color-text);
+}
+
+.telegramCta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: #54a9eb;
+}
+
+.telegramCta:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.telegramCta:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
 .error {

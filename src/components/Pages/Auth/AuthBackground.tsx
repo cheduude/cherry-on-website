@@ -373,7 +373,11 @@ const AuthBackground: React.FC = () => {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="prism-canvas" />;
+  return (
+    <div className="prism-canvas-wrap" aria-hidden>
+      <canvas ref={canvasRef} className="prism-canvas" />
+    </div>
+  );
 };
 
 export default AuthBackground;

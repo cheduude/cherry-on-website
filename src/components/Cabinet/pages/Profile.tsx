@@ -19,6 +19,7 @@ import {
   needsEmailPasswordLink,
   needsTelegramLink,
 } from '../../../lib/accountType';
+import { useNotifications } from '../../../contexts/NotificationContext';
 import {
   User,
   Mail,
@@ -29,6 +30,8 @@ import {
   Calendar,
   Loader2,
   Send,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 
 const passwordSchema = z.object({
@@ -60,11 +63,18 @@ const isTelegramAuthPayload = (value: unknown): value is TelegramAuthPayload => 
 
 const Profile: React.FC = () => {
   const { user, userId, fetchUserDetails, refreshUserData, updateUser } = useAuth();
+  const { showError, showSuccess } = useNotifications();
   const [userDetails, setUserDetails] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [linkBusy, setLinkBusy] = useState(false);
+  const [telegramWidgetArmed, setTelegramWidgetArmed] = useState(false);
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [showLinkPassword, setShowLinkPassword] = useState(false);
+  const [showLinkConfirmPassword, setShowLinkConfirmPassword] = useState(false);
   const telegramButtonRef = useRef<HTMLDivElement>(null);
   const linkInProgressRef = useRef(false);
 
@@ -111,7 +121,7 @@ const Profile: React.FC = () => {
     if (linkInProgressRef.current) return;
     linkInProgressRef.current = true;
     setLinkBusy(true);
-    setError(null);
+    setLinkError(null);
 
     try {
       await linkTelegramAccount(payload);
@@ -124,7 +134,7 @@ const Profile: React.FC = () => {
       });
       flashSuccess('Telegram успешно привязан');
     } catch (err) {
-      setError(formatLinkingError(err, 'Не удалось привязать Telegram'));
+      setLinkError(formatLinkingError(err, 'Не удалось привязать Telegram'));
     } finally {
       setLinkBusy(false);
       linkInProgressRef.current = false;
@@ -172,7 +182,6 @@ const Profile: React.FC = () => {
   }, [showTelegramLink, handleTelegramLink]);
 
   const onChangePassword = async (data: PasswordForm) => {
-    setError(null);
     setSuccess(null);
 
     try {
@@ -181,16 +190,17 @@ const Profile: React.FC = () => {
         currentPassword: data.currentPassword,
         newPassword: data.newPassword,
       });
+      showSuccess('Успешно', 'Пароль успешно изменён');
       flashSuccess('Пароль успешно изменён');
       passwordForm.reset();
     } catch (err: unknown) {
       const message = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
-      setError(message || 'Ошибка смены пароля');
+      showError('Ошибка смены пароля', message || 'Не удалось сменить пароль');
     }
   };
 
   const onLinkCredentials = async (data: LinkCredentialsForm) => {
-    setError(null);
+    setLinkError(null);
     setSuccess(null);
     setLinkBusy(true);
 
@@ -202,7 +212,7 @@ const Profile: React.FC = () => {
       credentialsForm.reset();
       flashSuccess('Email и пароль успешно привязаны');
     } catch (err) {
-      setError(formatLinkingError(err, 'Не удалось привязать email и пароль'));
+      setLinkError(formatLinkingError(err, 'Не удалось привязать email и пароль'));
     } finally {
       setLinkBusy(false);
     }
@@ -301,27 +311,41 @@ const Profile: React.FC = () => {
         <div className={styles.card}>
           <h2 className={styles.sectionTitle}>Привязка Telegram</h2>
           <p className={styles.linkHint}>
-            Без привязанного Telegram недоступна покупка цифровых сертификатов.
-            Войдите через виджет ниже, чтобы связать аккаунт.
+            Привяжите Telegram для получения уведомлений о выполнении заказа, истечении подписки
+            и других важных событиях, а также для доступа к дополнительным возможностям
           </p>
-          {error && (
+          {linkError && (
             <div className={styles.errorMessage}>
               <AlertCircle size={16} strokeWidth={1.5} />
-              {error}
+              {linkError}
             </div>
           )}
-          <div
-            ref={telegramButtonRef}
-            className={styles.telegramWidgetSlot}
-            aria-busy={linkBusy}
-          />
-          <TelegramWidgetPortal
-            buttonRef={telegramButtonRef}
-            isVisible={showTelegramLink}
-            authCallbackName="onTelegramLinkAuth"
-            placement="inline"
-            userpic={false}
-          />
+          {!telegramWidgetArmed ? (
+            <button
+              type="button"
+              className={styles.telegramCta}
+              onClick={() => setTelegramWidgetArmed(true)}
+              disabled={linkBusy}
+            >
+              <Send size={18} strokeWidth={1.7} />
+              Войти через Telegram
+            </button>
+          ) : (
+            <>
+              <div
+                ref={telegramButtonRef}
+                className={styles.telegramWidgetSlot}
+                aria-busy={linkBusy}
+              />
+              <TelegramWidgetPortal
+                buttonRef={telegramButtonRef}
+                isVisible={showTelegramLink && telegramWidgetArmed}
+                authCallbackName="onTelegramLinkAuth"
+                placement="inline"
+                userpic={false}
+              />
+            </>
+          )}
           {linkBusy && <p className={styles.linkStatus}>Привязка…</p>}
         </div>
       )}
@@ -332,10 +356,10 @@ const Profile: React.FC = () => {
           <p className={styles.linkHint}>
             Добавьте почту и пароль, чтобы входить на сайт не только через Telegram.
           </p>
-          {error && !showTelegramLink && (
+          {linkError && !showTelegramLink && (
             <div className={styles.errorMessage}>
               <AlertCircle size={16} strokeWidth={1.5} />
-              {error}
+              {linkError}
             </div>
           )}
           <form onSubmit={credentialsForm.handleSubmit(onLinkCredentials)} className={styles.form}>
@@ -359,12 +383,23 @@ const Profile: React.FC = () => {
                 <Lock size={14} strokeWidth={1.5} />
                 Пароль
               </label>
-              <input
-                type="password"
-                {...credentialsForm.register('password')}
-                disabled={linkBusy}
-                placeholder="••••••"
-              />
+              <div className={styles.passwordField}>
+                <input
+                  type={showLinkPassword ? 'text' : 'password'}
+                  {...credentialsForm.register('password')}
+                  disabled={linkBusy}
+                  placeholder="••••••"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  onClick={() => setShowLinkPassword((v) => !v)}
+                  aria-label={showLinkPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  tabIndex={-1}
+                >
+                  {showLinkPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {credentialsForm.formState.errors.password && (
                 <span className={styles.error}>{credentialsForm.formState.errors.password.message}</span>
               )}
@@ -374,12 +409,23 @@ const Profile: React.FC = () => {
                 <Lock size={14} strokeWidth={1.5} />
                 Подтвердите пароль
               </label>
-              <input
-                type="password"
-                {...credentialsForm.register('confirmPassword')}
-                disabled={linkBusy}
-                placeholder="••••••"
-              />
+              <div className={styles.passwordField}>
+                <input
+                  type={showLinkConfirmPassword ? 'text' : 'password'}
+                  {...credentialsForm.register('confirmPassword')}
+                  disabled={linkBusy}
+                  placeholder="••••••"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  onClick={() => setShowLinkConfirmPassword((v) => !v)}
+                  aria-label={showLinkConfirmPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  tabIndex={-1}
+                >
+                  {showLinkConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {credentialsForm.formState.errors.confirmPassword && (
                 <span className={styles.error}>{credentialsForm.formState.errors.confirmPassword.message}</span>
               )}
@@ -394,24 +440,29 @@ const Profile: React.FC = () => {
       {realEmail && (
         <div className={styles.card}>
           <h2 className={styles.sectionTitle}>Смена пароля</h2>
-          {error && !showTelegramLink && !showEmailPasswordLink && (
-            <div className={styles.errorMessage}>
-              <AlertCircle size={16} strokeWidth={1.5} />
-              {error}
-            </div>
-          )}
           <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className={styles.form}>
             <div className={styles.field}>
               <label>
                 <KeyRound size={14} strokeWidth={1.5} />
                 Текущий пароль
               </label>
-              <input
-                type="password"
-                {...passwordForm.register('currentPassword')}
-                disabled={passwordForm.formState.isSubmitting}
-                placeholder="••••••"
-              />
+              <div className={styles.passwordField}>
+                <input
+                  type={showCurrentPassword ? 'text' : 'password'}
+                  {...passwordForm.register('currentPassword')}
+                  disabled={passwordForm.formState.isSubmitting}
+                  placeholder="••••••"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  onClick={() => setShowCurrentPassword((v) => !v)}
+                  aria-label={showCurrentPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  tabIndex={-1}
+                >
+                  {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {passwordForm.formState.errors.currentPassword && (
                 <span className={styles.error}>{passwordForm.formState.errors.currentPassword.message}</span>
               )}
@@ -421,12 +472,23 @@ const Profile: React.FC = () => {
                 <Lock size={14} strokeWidth={1.5} />
                 Новый пароль
               </label>
-              <input
-                type="password"
-                {...passwordForm.register('newPassword')}
-                disabled={passwordForm.formState.isSubmitting}
-                placeholder="••••••"
-              />
+              <div className={styles.passwordField}>
+                <input
+                  type={showNewPassword ? 'text' : 'password'}
+                  {...passwordForm.register('newPassword')}
+                  disabled={passwordForm.formState.isSubmitting}
+                  placeholder="••••••"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  onClick={() => setShowNewPassword((v) => !v)}
+                  aria-label={showNewPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  tabIndex={-1}
+                >
+                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {passwordForm.formState.errors.newPassword && (
                 <span className={styles.error}>{passwordForm.formState.errors.newPassword.message}</span>
               )}
@@ -436,12 +498,23 @@ const Profile: React.FC = () => {
                 <Lock size={14} strokeWidth={1.5} />
                 Подтвердите пароль
               </label>
-              <input
-                type="password"
-                {...passwordForm.register('confirmPassword')}
-                disabled={passwordForm.formState.isSubmitting}
-                placeholder="••••••"
-              />
+              <div className={styles.passwordField}>
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  {...passwordForm.register('confirmPassword')}
+                  disabled={passwordForm.formState.isSubmitting}
+                  placeholder="••••••"
+                />
+                <button
+                  type="button"
+                  className={styles.passwordToggle}
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  aria-label={showConfirmPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  tabIndex={-1}
+                >
+                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
               {passwordForm.formState.errors.confirmPassword && (
                 <span className={styles.error}>{passwordForm.formState.errors.confirmPassword.message}</span>
               )}

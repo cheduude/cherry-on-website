@@ -10,6 +10,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { MENU_CONFIG } from '../../../constants/menu';
 import NotificationBell from './NotificationBell';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
+import { lockBodyScroll, unlockBodyScroll } from '../../../lib/bodyScrollLock';
 import {
   Home,
   Wrench,
@@ -17,13 +18,15 @@ import {
   Shield,
   LogIn,
   Mail,
-  Clock,
   MessageCircle,
   LogOut,
   User,
   Lock,
   LifeBuoy,
+  Send,
 } from 'lucide-react';
+
+const SUPPORT_BOT_URL = 'https://t.me/main_cherryon_bot';
 
 const Header: React.FC<HeaderProps> = ({ isMobile }) => {
   const { isAuthenticated, user, logout } = useAuth();
@@ -98,16 +101,11 @@ const Header: React.FC<HeaderProps> = ({ isMobile }) => {
     return () => document.removeEventListener('click', handleClickOutside);
   }, [isMenuOpen]);
 
-  // Блокируем скролл при открытом меню
+  // Блокируем скролл при открытом меню (ref-count с ProfilePanel)
   useEffect(() => {
-    if (isMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
+    if (!isMenuOpen) return;
+    lockBodyScroll();
+    return () => unlockBodyScroll();
   }, [isMenuOpen]);
 
   const userMenuItems = getFilteredMenuItems();
@@ -330,12 +328,19 @@ const Header: React.FC<HeaderProps> = ({ isMobile }) => {
                   Email: <span className={styles.supportContact}>mainserev@cherryon.art</span>
                 </span>
               </a>
-              <div className={`${styles.supportItem} ${styles.supportItemStatic}`}>
+              <a
+                href={SUPPORT_BOT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.supportItem}
+              >
                 <span className={styles.supportIcon}>
-                  <Clock size={16} strokeWidth={1.5} />
+                  <Send size={16} strokeWidth={1.5} />
                 </span>
-                <span className={styles.supportText}>Работаем 24/7</span>
-              </div>
+                <span className={styles.supportText}>
+                  <span className={styles.supportContact}>Telegram</span>
+                </span>
+              </a>
             </div>
 
             {/* Футер меню */}

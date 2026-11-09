@@ -174,7 +174,6 @@ const TestimonialsPage: React.FC = () => {
   useEffect(() => {
     const isFormFieldFilled = 
       formData.name.trim() !== '' || 
-      formData.role.trim() !== '' || 
       formData.text.trim() !== '' ||
       formData.services.length > 0;
     
@@ -183,7 +182,7 @@ const TestimonialsPage: React.FC = () => {
     } else if (!isFormFieldFilled && showTips) {
       setShowTips(false);
     }
-  }, [formData.name, formData.role, formData.text, formData.services, showTips]);
+  }, [formData.name, formData.text, formData.services, showTips]);
 
   // Анимации при загрузке
   useEffect(() => {
@@ -782,20 +781,6 @@ const TestimonialsPage: React.FC = () => {
                 />
               </div>
 
-              <div className={styles.formGroup}>
-                <label htmlFor="role" className={styles.formLabel}>
-                  Ваша роль / профессия
-                </label>
-                <input
-                  type="text"
-                  id="role"
-                  name="role"
-                  placeholder="Например: Разработчик, Дизайнер"
-                  className={styles.formInput}
-                  value={formData.role}
-                  onChange={(e) => handleFormFieldChange('role', e.target.value)}
-                />
-              </div>
             </div>
 
             <div className={styles.formGroup}>

@@ -533,31 +533,6 @@ const SupportPage: React.FC = () => {
             </div>
           </div>
 
-          <div className={styles.mobileContacts}>
-            <div className={styles.mobileContactsHeader}>
-              <FaHeadset className={styles.mobileContactsIcon} />
-              <h4 className={styles.mobileContactsTitle}>Контакты поддержки</h4>
-            </div>
-            <div className={styles.mobileContactsInfo}>
-              <a
-                href={`mailto:${contactInfo.email}`}
-                className={styles.mobileContactLink}
-              >
-                <FaEnvelope className={styles.mobileContactIcon} />
-                <span className={styles.mobileContactText}>{contactInfo.email}</span>
-              </a>
-              <a
-                href={contactInfo.telegramLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.mobileContactLink}
-              >
-                <FaTelegram className={styles.mobileContactIcon} />
-                <span className={styles.mobileContactText}>{contactInfo.telegram}</span>
-              </a>
-            </div>
-          </div>
-
           <div className={styles.chatHint}>
             <FaLightbulb className={styles.hintIcon} />
             <p className={styles.hintText}>

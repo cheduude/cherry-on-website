@@ -15,8 +15,6 @@ import {
   Router,
   ShoppingCart,
   Sparkles,
-  Zap,
-  Globe,
   X,
   Code
 } from 'lucide-react';
@@ -50,12 +48,19 @@ const formatDeviceLabel = (count: number) => {
   return `${count} устройств`;
 };
 
+const SERVICE_FEATURES = [
+  'Подбор',
+  'настройка',
+  'помощь в обслуживании',
+  'гарантия',
+] as const;
+
 const services = [
   {
     name: 'Цифровые Сертификаты',
     desc: 'Безопасное подключение с гарантией конфиденциальности. Поддержка всех устройств.',
     icon: Shield,
-    features: ['Шифрование трафика', 'Все устройства', '24/7 поддержка'],
+    features: [...SERVICE_FEATURES],
     price: 'по тарифам',
     status: 'active'
   },
@@ -63,7 +68,7 @@ const services = [
     name: 'VPS',
     desc: 'Виртуальные серверы с мощным железом и низкой задержкой. Полный root доступ.',
     icon: Server,
-    features: ['Root доступ', 'SSD/NVMe', 'HDD', 'Linux/Windows', 'DDoS защита'],
+    features: [...SERVICE_FEATURES],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
@@ -71,7 +76,7 @@ const services = [
     name: 'NVMe Диски',
     desc: 'Облачное хранилище на быстрых NVMe накопителях. Аналог Google Диска с повышенной скоростью.',
     icon: HardDrive,
-    features: ['Высокая скорость', 'Резервное копирование', 'Общий доступ', 'Шифрование'],
+    features: [...SERVICE_FEATURES],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
@@ -79,7 +84,7 @@ const services = [
     name: 'Настройка сетевого оборудования и сетей',
     desc: 'Настройка сетевых параметров устройства + цифровой сертификат на год. Оптимизация для игр и стриминга.',
     icon: Router,
-    features: ['Сертификат на год', 'Настройка', 'Гарантия'],
+    features: [...SERVICE_FEATURES],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
@@ -87,7 +92,7 @@ const services = [
     name: 'Пополнение аккаунтов',
     desc: 'Steam, ChatGPT, Spotify, Grok и другие сервисы. Моментальное пополнение.',
     icon: ShoppingCart,
-    features: ['Гарантия', 'Поддержка', 'Безопасно'],
+    features: [...SERVICE_FEATURES],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
@@ -95,7 +100,7 @@ const services = [
     name: 'Разработка под заказ',
     desc: 'Разработка ботов, сайтов, мобильных приложений и другого программного обеспечения под ваши задачи.',
     icon: Code,
-    features: ['Боты', 'Сайты', 'Мобильные приложения', 'Индивидуальный подход'],
+    features: [...SERVICE_FEATURES],
     price: 'Обсуждаемая цена',
     status: 'active'
   }
@@ -398,21 +403,6 @@ const Services = () => {
           <p className={styles.heroSubtitle}>
             Профессиональные решения для вашего комфорта в цифровом мире
           </p>
-
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <Zap className={styles.statIcon} />
-              <span>Мгновенная активация</span>
-            </div>
-            <div className={styles.stat}>
-              <Sparkles className={styles.statIcon} />
-              <span>Гарантия качества</span>
-            </div>
-            <div className={styles.stat}>
-              <Globe className={styles.statIcon} />
-              <span>Поддержка 24/7</span>
-            </div>
-          </div>
         </div>
       </section>
 

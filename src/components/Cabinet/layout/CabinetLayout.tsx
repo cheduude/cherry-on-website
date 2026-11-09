@@ -1,5 +1,5 @@
 // src/components/Cabinet/layout/CabinetLayout.tsx
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import styles from './CabinetLayout.module.css';
 import { useAuth } from '../../../hooks/useAuth';
@@ -11,12 +11,15 @@ import {
   Package,
 } from 'lucide-react';
 import { hasRealEmail } from '../../../lib/accountType';
+import { canSeeVpnCabinetTabs } from '../../../lib/vpnCabinetAccess';
 
 const CabinetLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [activeIndicatorStyle, setActiveIndicatorStyle] = useState({ left: 0, width: 0 });
+  const [vpnTabsAllowed, setVpnTabsAllowed] = useState(false);
+  const [vpnAccessChecked, setVpnAccessChecked] = useState(false);
   const navRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const navContainerRef = useRef<HTMLDivElement>(null);
 
@@ -32,7 +35,47 @@ const CabinetLayout: React.FC = () => {
     { to: '/cabinet/referrals', label: 'Рефералы', icon: Users, end: false, index: 3 },
     { to: '/cabinet/profile', label: 'Профиль', icon: User, end: false, index: 4 },
   ];
-  const visibleNavItems = navItems.filter((item) => item.to !== '/cabinet' || user?.role === 'admin');
+
+  useEffect(() => {
+    let cancelled = false;
+    setVpnAccessChecked(false);
+
+    void (async () => {
+      const allowed = await canSeeVpnCabinetTabs(user);
+      if (cancelled) return;
+      setVpnTabsAllowed(allowed);
+      setVpnAccessChecked(true);
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.tgId, user?.email, user?.username]);
+
+  const visibleNavItems = useMemo(
+    () =>
+      navItems.filter((item) => {
+        if (item.to === '/cabinet' && user?.role !== 'admin') return false;
+        if (
+          (item.to === '/cabinet/subscription' || item.to === '/cabinet/referrals') &&
+          !vpnTabsAllowed
+        ) {
+          return false;
+        }
+        return true;
+      }),
+    [user?.role, vpnTabsAllowed],
+  );
+
+  useEffect(() => {
+    if (!vpnAccessChecked || vpnTabsAllowed) return;
+    if (
+      location.pathname.startsWith('/cabinet/subscription') ||
+      location.pathname.startsWith('/cabinet/referrals')
+    ) {
+      navigate('/cabinet/profile', { replace: true });
+    }
+  }, [vpnAccessChecked, vpnTabsAllowed, location.pathname, navigate]);
 
   // Получаем отображаемое имя (email, если реальный; иначе TG/имя)
   const getDisplayName = () => {
@@ -67,7 +110,7 @@ const CabinetLayout: React.FC = () => {
     updateActiveIndicator();
     window.addEventListener('resize', updateActiveIndicator);
     return () => window.removeEventListener('resize', updateActiveIndicator);
-  }, [location, user?.role]);
+  }, [location, user?.role, visibleNavItems]);
 
   // Функция для установки ref
   const setNavRef = (index: number) => (el: HTMLAnchorElement | null) => {
