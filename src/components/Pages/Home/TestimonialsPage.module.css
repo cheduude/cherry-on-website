@@ -304,12 +304,13 @@
   font-size: 0.95rem;
   line-height: 1.2;
   text-decoration: none !important;
-  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  transition: box-shadow 0.25s ease, background 0.25s ease, filter 0.25s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: auto;
   min-width: 160px;
+  min-height: 44px;
   text-align: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -319,6 +320,7 @@
   flex: 1;
   max-width: 200px;
   box-sizing: border-box;
+  transform: none;
 }
 
 .primaryButton {
@@ -331,8 +333,9 @@
 .primaryButton:active,
 .primaryButton:focus-visible {
   text-decoration: none !important;
-  transform: translateY(-2px);
-  box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+  transform: none;
+  filter: brightness(1.06);
+  box-shadow: 0 8px 28px rgba(102, 126, 234, 0.45);
 }
 
 .secondaryButton {
@@ -345,8 +348,8 @@
 .secondaryButton:active,
 .secondaryButton:focus-visible {
   text-decoration: none !important;
+  transform: none;
   background: var(--color-glass-hover);
-  transform: translateY(-2px);
 }
 
 /* ===============================
@@ -2030,7 +2033,11 @@ a.submitButton:visited {
   }
   
   .primaryButton:active,
-  .secondaryButton:active,
+  .secondaryButton:active {
+    transform: none;
+    filter: brightness(0.97);
+  }
+
   .seeAllButton:active,
   .allReviewsButton:active,
   .addReviewButton:active,

@@ -619,10 +619,9 @@ const TestimonialsPage: React.FC = () => {
             Узнайте, что говорят о нас люди, которые уже улучшили свою сеть
           </p>
           <div className={styles.heroButtons}>
-            <Link to="/" className={styles.secondaryButton}>
-              На главную
-            </Link>
-            <button 
+            <Link to="/" className={styles.secondaryButton}>На главную</Link>
+            <button
+              type="button"
               className={styles.primaryButton}
               onClick={scrollToForm}
             >
