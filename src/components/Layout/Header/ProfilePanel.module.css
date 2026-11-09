@@ -1,4 +1,4 @@
-/* ProfilePanel — drawer аккаунта с FLIP-аватаром */
+/* ProfilePanel — аватар летит отдельно, фон scale от аватара */
 
 .overlay {
   position: fixed;
@@ -6,18 +6,18 @@
   background:
     radial-gradient(
       90% 70% at var(--overlay-origin-x, 85%) var(--overlay-origin-y, 12%),
-      color-mix(in srgb, var(--color-accent) 18%, transparent),
+      color-mix(in srgb, var(--color-accent) 16%, transparent),
       transparent 52%
     ),
-    color-mix(in srgb, var(--color-bg) 42%, rgba(0, 0, 0, 0.52));
+    color-mix(in srgb, var(--color-bg) 42%, rgba(0, 0, 0, 0.5));
   backdrop-filter: blur(10px) saturate(1.05);
   -webkit-backdrop-filter: blur(10px) saturate(1.05);
   z-index: 999;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
-    visibility 0.55s;
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.5s;
   pointer-events: none;
 }
 
@@ -30,14 +30,43 @@
 .panel {
   --reveal-x: 50%;
   --reveal-y: 120px;
-  --reveal-r: 0px;
-  --reveal-r-max: 1200px;
+  --reveal-scale: 0.08;
   position: fixed;
   top: 0;
   right: 0;
   width: min(380px, 100vw);
   height: 100dvh;
   max-height: 100dvh;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.panel.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.panel.phaseFlyIn,
+.panel.phaseFlyOut {
+  pointer-events: none;
+}
+
+/* Фон отдельным слоем — растёт scale от центра аватара */
+.panelSurface {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background:
     linear-gradient(
       165deg,
@@ -49,52 +78,69 @@
   box-shadow:
     -12px 0 40px rgba(0, 0, 0, 0.35),
     inset 1px 0 0 rgba(255, 255, 255, 0.04);
-  z-index: 1000;
+  transform-origin: var(--reveal-x) var(--reveal-y);
+  transform: scale(var(--reveal-scale));
+  opacity: 0;
+  border-radius: 50%;
+  will-change: transform, opacity, border-radius;
+  pointer-events: none;
+}
+
+.panel.phaseFlyIn .panelSurface {
+  opacity: 0;
+  transform: scale(var(--reveal-scale));
+  border-radius: 50%;
+  transition: none;
+}
+
+/* Фон совпадает с аватаром — без роста ещё */
+.panel.phaseLand .panelSurface {
+  opacity: 1;
+  transform: scale(var(--reveal-scale));
+  border-radius: 50%;
+  transition: none;
+}
+
+.panel.phaseExpand .panelSurface,
+.panel.phaseReady .panelSurface {
+  opacity: 1;
+  transform: scale(1);
+  border-radius: 0;
+  transition:
+    transform 0.62s cubic-bezier(0.16, 1, 0.3, 1),
+    border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.panel.phaseCollapse .panelSurface {
+  opacity: 1;
+  transform: scale(var(--reveal-scale));
+  border-radius: 50%;
+  transition:
+    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    border-radius 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.35s ease 0.1s;
+}
+
+.panel.phaseFlyOut .panelSurface {
+  opacity: 0;
+  transform: scale(var(--reveal-scale));
+  border-radius: 50%;
+  transition: opacity 0.15s ease;
+}
+
+.panelContent {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
   padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  color: var(--color-text);
-  /* Без slide справа: только clip-path от аватара */
-  transform: none;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
-  transition:
-    opacity 0.35s ease,
-    visibility 0.35s;
-  will-change: clip-path;
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--color-text) 25%, transparent) transparent;
-}
-
-.panel.open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-}
-
-/* Перелёт: фон уже виден ровно размером аватара вокруг слота */
-.panel.open.phaseFly {
-  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
-  transition: none;
-  pointer-events: none;
-}
-
-/* Раскрытие фона кругом из аватара */
-.panel.open.phaseExpand {
-  clip-path: circle(var(--reveal-r-max) at var(--reveal-x) var(--reveal-y));
-  transition: clip-path 0.68s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.panel.open.phaseReady {
-  clip-path: circle(var(--reveal-r-max) at var(--reveal-x) var(--reveal-y));
-  transition: clip-path 0.68s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: auto;
 }
 
 .flyingAvatar {
@@ -126,8 +172,8 @@
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 2;
   opacity: 0;
   transform: scale(0.85);
@@ -319,9 +365,9 @@
   transform: translateY(0) scale(1);
   filter: blur(0);
   transition:
-    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1) 60ms,
-    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 60ms,
-    filter 0.45s ease 60ms;
+    opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1) 40ms,
+    filter 0.4s ease 40ms;
 }
 
 .menuSection.contentHide .sectionTitle,
@@ -332,24 +378,44 @@
 }
 
 .menuSection.contentShow .sectionTitle {
-  animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: 40ms;
+  animation: itemIn 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 30ms;
 }
 
 .menuSection.contentShow .menuItem {
-  animation: itemIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(90ms + var(--i, 0) * 75ms);
+  animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(80ms + var(--i, 0) * 70ms);
 }
 
 .logoutButton.contentShow {
-  animation: itemIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: 300ms;
+  animation: itemIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: 280ms;
+}
+
+.panel.phaseCollapse .userInfo,
+.panel.phaseCollapse .menuSection .sectionTitle,
+.panel.phaseCollapse .menuSection .menuItem,
+.panel.phaseCollapse .logoutButton,
+.panel.phaseCollapse .closeButton,
+.panel.phaseFlyOut .userInfo,
+.panel.phaseFlyOut .menuSection .sectionTitle,
+.panel.phaseFlyOut .menuSection .menuItem,
+.panel.phaseFlyOut .logoutButton,
+.panel.phaseFlyOut .closeButton {
+  opacity: 0 !important;
+  transform: translateY(8px) scale(0.98) !important;
+  filter: none !important;
+  animation: none !important;
+  transition:
+    opacity 0.22s ease,
+    transform 0.22s ease !important;
+  pointer-events: none !important;
 }
 
 @keyframes itemIn {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.96);
+    transform: translateY(16px) scale(0.96);
   }
   to {
     opacity: 1;
@@ -360,8 +426,10 @@
 @media (max-width: 1023px) {
   .panel {
     width: 100vw;
+  }
+
+  .panelSurface {
     border-left: none;
-    border-radius: 0;
     background:
       linear-gradient(
         180deg,
@@ -374,7 +442,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .overlay,
-  .panel,
+  .panelSurface,
   .contentShow,
   .menuItem,
   .logoutButton,
@@ -383,12 +451,10 @@
     animation: none !important;
   }
 
-  .panel.open,
-  .panel.open.phaseFly,
-  .panel.open.phaseExpand,
-  .panel.open.phaseReady {
-    clip-path: none;
+  .panel.open .panelSurface {
     opacity: 1;
+    transform: none;
+    border-radius: 0;
   }
 
   .panel.phaseReady .closeButton {

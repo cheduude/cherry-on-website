@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import styles from './TestimonialsPage.module.css';
 import type { Testimonial } from '../../../types/index';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import CustomSelect from './CustomSelect';
+import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
+import { mentionsCertificate } from '../../../lib/vpnProductAccess';
 
 // Регистрируем плагин ScrollTrigger
 gsap.registerPlugin(ScrollTrigger);
@@ -74,8 +76,17 @@ const initialTestimonials: ExtendedTestimonial[] = [
 const TestimonialsPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { canSeeVpnProduct } = useVpnProductAccess();
   const formRef = useRef<HTMLDivElement>(null);
   const [hasScrolled, setHasScrolled] = useState(false);
+
+  const serviceFilterOptions = useMemo(
+    () =>
+      canSeeVpnProduct
+        ? AVAILABLE_SERVICES
+        : AVAILABLE_SERVICES.filter((s) => s !== 'Цифровые сертификаты'),
+    [canSeeVpnProduct],
+  );
   
   // Состояние для отзывов (только в памяти, без localStorage)
   const [testimonials, setTestimonials] = useState<ExtendedTestimonial[]>(initialTestimonials);
@@ -304,6 +315,15 @@ const TestimonialsPage: React.FC = () => {
   useEffect(() => {
     let result = [...testimonials];
 
+    if (!canSeeVpnProduct) {
+      result = result
+        .filter((t) => !mentionsCertificate(t.text))
+        .map((t) => ({
+          ...t,
+          services: t.services?.filter((s) => s !== 'Цифровые сертификаты'),
+        }));
+    }
+
     if (ratingFilter > 0) {
       result = result.filter(t => t.rating === ratingFilter);
     }
@@ -334,7 +354,7 @@ const TestimonialsPage: React.FC = () => {
     });
 
     setFilteredTestimonials(result);
-  }, [testimonials, ratingFilter, sortBy, searchQuery]);
+  }, [testimonials, ratingFilter, sortBy, searchQuery, canSeeVpnProduct]);
 
   // Расчет статистики
   useEffect(() => {
@@ -839,7 +859,7 @@ const TestimonialsPage: React.FC = () => {
               </label>
               <div className={styles.servicesSelection}>
                 <div className={styles.servicesGrid}>
-                  {AVAILABLE_SERVICES.map((service) => (
+                  {serviceFilterOptions.map((service) => (
                     <div key={service} className={styles.serviceCheckbox}>
                       <input
                         type="checkbox"

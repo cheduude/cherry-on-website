@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { MENU_CONFIG } from '../../../constants/menu';
 import { isDefaultAvatar } from '../../../constants/auth';
-import ProfilePanel from './ProfilePanel';
+import ProfilePanel, { type ProfilePanelHandle } from './ProfilePanel';
 import styles from './MenuAuth.module.css';
 import type { MenuAuthProps, MenuItem } from '../../../types';
 import { LogIn } from 'lucide-react';
@@ -16,6 +16,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
   const [avatarError, setAvatarError] = useState(false);
   const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
   const avatarButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<ProfilePanelHandle>(null);
 
   useEffect(() => {
     if (user?.avatar) {
@@ -60,7 +61,14 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
 
   const handleLogout = () => {
     logout();
-    setIsPanelOpen(false);
+  };
+
+  const togglePanel = () => {
+    if (isPanelOpen) {
+      panelRef.current?.requestClose();
+    } else {
+      setIsPanelOpen(true);
+    }
   };
 
   const renderAvatar = () => {
@@ -111,6 +119,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
 
   const panel = (
     <ProfilePanel
+      ref={panelRef}
       isOpen={isPanelOpen}
       onClose={() => setIsPanelOpen(false)}
       anchorRef={avatarButtonRef}
@@ -126,7 +135,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
         <div className={styles.navigation}>
           <button
             ref={avatarButtonRef}
-            onClick={() => setIsPanelOpen((open) => !open)}
+            onClick={togglePanel}
             className={`${styles.mobileAvatarButton} ${isPanelOpen ? styles.avatarHidden : ''}`}
             aria-label="Открыть профиль"
             aria-expanded={isPanelOpen}
@@ -153,7 +162,7 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
           <button
             ref={avatarButtonRef}
             className={`${styles.loginButton} ${isPanelOpen ? styles.active : ''} ${isPanelOpen ? styles.avatarHidden : ''}`}
-            onClick={() => setIsPanelOpen((open) => !open)}
+            onClick={togglePanel}
             aria-label="Открыть профиль"
             aria-expanded={isPanelOpen}
           >

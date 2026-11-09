@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './Home.module.css';
 import { useDeviceDetect } from '../../../hooks/useDeviceDetect';
+import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
+import { mentionsCertificate } from '../../../lib/vpnProductAccess';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -59,6 +61,7 @@ const initialTestimonials: Testimonial[] = [
 
 const Home: React.FC = () => {
   const { isMobile } = useDeviceDetect();
+  const { canSeeVpnProduct } = useVpnProductAccess();
   const heroRef = useRef<HTMLDivElement>(null);
   const servicesRef = useRef<HTMLDivElement>(null);
   const testimonialRef = useRef<HTMLDivElement>(null);
@@ -66,39 +69,55 @@ const Home: React.FC = () => {
   // Состояние для отзывов (начинаем с демо-данных)
   const [realTestimonials, setRealTestimonials] = useState<Testimonial[]>(initialTestimonials);
 
-  // Избранные услуги для тизера
-  const featuredServices = [
-    {
-      id: 'certificates',
-      title: 'Цифровой сертификат',
-      description:
-        'Цифровой сертификат для защиты сети. Безопасное и анонимное подключение с гарантией конфиденциальности. Поддержка всех устройств.',
-      features: ['Шифрование трафика', 'Все устройства', '24/7 поддержка'],
-      color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      delay: 0.1,
-      serviceId: 0,
-    },
-    {
-      id: 'vps',
-      title: 'VPS',
-      description:
-        'Виртуальные серверы с мощным железом и низкой задержкой. Полный root доступ. В тестовом режиме.',
-      features: ['Root доступ', 'SSD/NVMe', 'HDD', 'Linux/Windows', 'DDoS защита'],
-      color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-      delay: 0.2,
-      serviceId: 1,
-    },
-    {
-      id: 'router',
-      title: 'Настройка сетевого оборудования и сетей',
-      description:
-        'Настройка сетевых параметров устройства + VPN сертификат на год. Оптимизация для игр и стриминга.',
-      features: ['Сертификат на год', 'Настройка', 'Гарантия'],
-      color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-      delay: 0.3,
-      serviceId: 3,
-    },
-  ];
+  // Избранные услуги для тизера — сертификаты только при VPN-доступе
+  const featuredServices = useMemo(() => {
+    const all = [
+      {
+        id: 'certificates',
+        title: 'Цифровой сертификат',
+        description:
+          'Цифровой сертификат для защиты сети. Безопасное и анонимное подключение с гарантией конфиденциальности. Поддержка всех устройств.',
+        features: ['Шифрование трафика', 'Все устройства', '24/7 поддержка'],
+        color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        delay: 0.1,
+        serviceId: 0,
+      },
+      {
+        id: 'vps',
+        title: 'VPS',
+        description:
+          'Виртуальные серверы с мощным железом и низкой задержкой. Полный root доступ. В тестовом режиме.',
+        features: ['Root доступ', 'SSD/NVMe', 'HDD', 'Linux/Windows', 'DDoS защита'],
+        color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+        delay: 0.2,
+        serviceId: 1,
+      },
+      {
+        id: 'router',
+        title: 'Настройка сетевого оборудования и сетей',
+        description: canSeeVpnProduct
+          ? 'Настройка сетевых параметров устройства + VPN сертификат на год. Оптимизация для игр и стриминга.'
+          : 'Настройка сетевых параметров устройства. Оптимизация для игр и стриминга.',
+        features: canSeeVpnProduct
+          ? ['Сертификат на год', 'Настройка', 'Гарантия']
+          : ['Настройка', 'Оптимизация', 'Гарантия'],
+        color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+        delay: 0.3,
+        serviceId: 3,
+      },
+    ];
+    return canSeeVpnProduct ? all : all.filter((s) => s.id !== 'certificates');
+  }, [canSeeVpnProduct]);
+
+  const visibleTestimonials = useMemo(() => {
+    if (canSeeVpnProduct) return realTestimonials;
+    return realTestimonials
+      .filter((t) => !mentionsCertificate(t.text))
+      .map((t) => ({
+        ...t,
+        services: t.services?.filter((s) => s !== 'Цифровые сертификаты'),
+      }));
+  }, [canSeeVpnProduct, realTestimonials]);
 
   // Функция для загрузки отзывов из события
   const loadTestimonials = (data?: any) => {
@@ -446,10 +465,10 @@ const Home: React.FC = () => {
           </p>
         </div>
 
-        {realTestimonials.length > 0 ? (
+        {visibleTestimonials.length > 0 ? (
           <>
             <div className={styles.testimonialsGrid}>
-              {realTestimonials.slice(0, 3).map((testimonial) => (
+              {visibleTestimonials.slice(0, 3).map((testimonial) => (
                 <div
                   key={testimonial.id}
                   className={`${styles.testimonialCard} testimonial-card`}
@@ -491,7 +510,7 @@ const Home: React.FC = () => {
                 to="/testimonials" 
                 className={styles.allReviewsButton}
               >
-                Читать все отзывы ({realTestimonials.length})
+                Читать все отзывы ({visibleTestimonials.length})
               </Link>
               <Link
                 to="/testimonials#addTestimonial"
