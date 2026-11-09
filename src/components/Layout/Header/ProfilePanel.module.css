@@ -24,6 +24,14 @@
     visibility 0.4s;
 }
 
+.overlay.fading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition:
+    opacity 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0.36s;
+}
+
 .panel {
   --reveal-x: 50%;
   --reveal-y: 120px;
