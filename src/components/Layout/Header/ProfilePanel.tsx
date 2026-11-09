@@ -22,8 +22,10 @@ import { lockBodyScroll, unlockBodyScroll } from '../../../lib/bodyScrollLock';
 
 const SUPPORT_BOT_URL = 'https://t.me/main_cherryon_bot';
 const SUPPORT_EMAIL = 'mainserev@cherryon.art';
-const FLY_MS = 420;
-const EXPAND_MS = 320;
+const FLY_MS = 560;
+const EXPAND_MS = 680;
+const CONTENT_AT = 260; // контент появляется уже во время раскрытия фона
+const FLY_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 interface ProfilePanelProps {
   isOpen: boolean;
@@ -59,6 +61,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
   onLogout,
 }) => {
   const panelRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const avatarSlotRef = useRef<HTMLDivElement>(null);
   const [avatarError, setAvatarError] = useState(false);
   const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
@@ -109,7 +112,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, onClose]);
 
-  // FLIP: аватар летит в слот → меню раскрывается от аватара
+  // FLIP: аватар летит в слот → фон растёт кругом от аватара → контент
   useLayoutEffect(() => {
     if (!isOpen || !user) {
       setPhase('idle');
@@ -128,25 +131,44 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
       return;
     }
 
-    // Фиксируем панель на финальной позиции для корректного замера слота
-    const prevTransform = panel.style.transform;
+    // Панель уже на финальном месте — только clip-path, без slide справа
     const prevTransition = panel.style.transition;
     const prevClip = panel.style.clipPath;
     panel.style.transition = 'none';
-    panel.style.transform = 'translateX(0)';
     panel.style.clipPath = 'none';
+    panel.style.opacity = '1';
+    panel.style.visibility = 'visible';
 
     const from = anchor.getBoundingClientRect();
     const to = slot.getBoundingClientRect();
     const panelRect = panel.getBoundingClientRect();
     const originX = to.left + to.width / 2 - panelRect.left;
     const originY = to.top + to.height / 2 - panelRect.top;
+    const startR = Math.max(to.width, to.height) / 2 + 2;
+    const maxR =
+      Math.ceil(
+        Math.hypot(
+          Math.max(originX, panelRect.width - originX),
+          Math.max(originY, panelRect.height - originY),
+        ),
+      ) + 24;
+
     panel.style.setProperty('--reveal-x', `${originX}px`);
     panel.style.setProperty('--reveal-y', `${originY}px`);
+    panel.style.setProperty('--reveal-r', `${startR}px`);
+    panel.style.setProperty('--reveal-r-max', `${maxR}px`);
 
-    panel.style.transform = prevTransform;
+    if (overlayRef.current) {
+      const ox = ((to.left + to.width / 2) / window.innerWidth) * 100;
+      const oy = ((to.top + to.height / 2) / window.innerHeight) * 100;
+      overlayRef.current.style.setProperty('--overlay-origin-x', `${ox}%`);
+      overlayRef.current.style.setProperty('--overlay-origin-y', `${oy}%`);
+    }
+
     panel.style.transition = prevTransition;
     panel.style.clipPath = prevClip;
+    panel.style.opacity = '';
+    panel.style.visibility = '';
 
     setFlyStyle({
       position: 'fixed',
@@ -161,12 +183,12 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
       overflow: 'hidden',
       pointerEvents: 'none',
       transition: 'none',
-      boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+      boxShadow: '0 10px 28px rgba(0,0,0,0.32)',
     });
     setPhase('fly');
 
     let expandTimer = 0;
-    let readyTimer = 0;
+    let contentTimer = 0;
     const raf = window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         setFlyStyle((prev) =>
@@ -178,8 +200,13 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
                 width: to.width,
                 height: to.height,
                 borderRadius: '30px',
-                transition:
-                  'left 0.42s cubic-bezier(0.32, 0.72, 0, 1), top 0.42s cubic-bezier(0.32, 0.72, 0, 1), width 0.42s cubic-bezier(0.32, 0.72, 0, 1), height 0.42s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.42s ease',
+                transition: [
+                  `left ${FLY_MS}ms ${FLY_EASING}`,
+                  `top ${FLY_MS}ms ${FLY_EASING}`,
+                  `width ${FLY_MS}ms ${FLY_EASING}`,
+                  `height ${FLY_MS}ms ${FLY_EASING}`,
+                  `border-radius ${FLY_MS}ms ${FLY_EASING}`,
+                ].join(', '),
               }
             : prev,
         );
@@ -188,14 +215,20 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
 
     expandTimer = window.setTimeout(() => {
       setFlyStyle(null);
+      // гарантируем стартовый clip перед transition раскрытия
+      panel.style.transition = 'none';
+      panel.style.clipPath = `circle(${startR}px at ${originX}px ${originY}px)`;
+      void panel.offsetWidth;
+      panel.style.transition = '';
+      panel.style.clipPath = '';
       setPhase('expand');
-      readyTimer = window.setTimeout(() => setPhase('ready'), EXPAND_MS);
+      contentTimer = window.setTimeout(() => setPhase('ready'), CONTENT_AT);
     }, FLY_MS);
 
     return () => {
       window.cancelAnimationFrame(raf);
       window.clearTimeout(expandTimer);
-      window.clearTimeout(readyTimer);
+      window.clearTimeout(contentTimer);
     };
   }, [isOpen, user, anchorRef]);
 
@@ -280,6 +313,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
   return (
     <>
       <div
+        ref={overlayRef}
         className={`${styles.overlay} ${isOpen ? styles.visible : ''}`}
         aria-hidden="true"
       />
@@ -366,7 +400,11 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
         <div className={`${styles.menuSection} ${contentVisible ? styles.contentShow : styles.contentHide}`}>
           <h3 className={styles.sectionTitle}>Контакты</h3>
           <div className={styles.menuNav}>
-            <a href={`mailto:${SUPPORT_EMAIL}`} className={styles.menuItem}>
+            <a
+              href={`mailto:${SUPPORT_EMAIL}`}
+              className={styles.menuItem}
+              style={{ ['--i' as string]: 0 }}
+            >
               <span className={styles.menuIcon}>
                 <Mail size={18} strokeWidth={1.5} />
               </span>
@@ -377,6 +415,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
               target="_blank"
               rel="noopener noreferrer"
               className={styles.menuItem}
+              style={{ ['--i' as string]: 1 }}
             >
               <span className={styles.menuIcon}>
                 <Send size={18} strokeWidth={1.5} />
