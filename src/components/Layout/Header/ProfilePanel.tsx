@@ -30,10 +30,10 @@ import { lockBodyScroll, unlockBodyScroll } from '../../../lib/bodyScrollLock';
 
 const SUPPORT_BOT_URL = 'https://t.me/main_cherryon_bot';
 const SUPPORT_EMAIL = 'mainserev@cherryon.art';
-const FLY_MS = 480;
-const COLLAPSE_MS = 320;
-const LAND_MS = 50;
-const CONTENT_IN_AT = 280;
+const FLY_MS = 420;
+const COLLAPSE_MS = 360;
+const LAND_MS = 40;
+const CONTENT_IN_AT = 520; // контент только когда фон почти раскрыт
 const FLY_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
 interface ProfilePanelProps {
@@ -196,6 +196,15 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       panel.style.setProperty('--reveal-x', `${originX}px`);
       panel.style.setProperty('--reveal-y', `${originY}px`);
       panel.style.setProperty('--reveal-scale', String(startScale));
+      panel.style.setProperty('--reveal-r', `${startR}px`);
+      const maxR =
+        Math.ceil(
+          Math.hypot(
+            Math.max(originX, panelRect.width - originX),
+            Math.max(originY, panelRect.height - originY),
+          ),
+        ) + 24;
+      panel.style.setProperty('--reveal-r-max', `${maxR}px`);
 
       if (overlayRef.current) {
         overlayRef.current.style.setProperty(
@@ -421,7 +430,10 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
     const displayName = user.displayName || user.name || user.username || 'Пользователь';
     const showSlotAvatar = phase === 'expand' || phase === 'ready';
     const contentVisible = phase === 'ready';
-    const chromeVisible = phase === 'expand' || phase === 'ready';
+    // Контент только в ready — иначе при expand виден «пустой» UI поверх маленького фона
+    const chromeVisible = phase === 'ready';
+    const overlayVisible =
+      mounted && phase !== 'idle' && phase !== 'collapse' && phase !== 'fly-out';
 
     const renderIcon = (itemId: string, iconName?: string, size: number = 18) => {
       switch (itemId) {
@@ -497,7 +509,7 @@ const ProfilePanel = forwardRef<ProfilePanelHandle, ProfilePanelProps>(
       <>
         <div
           ref={overlayRef}
-          className={`${styles.overlay} ${mounted ? styles.visible : ''}`}
+          className={`${styles.overlay} ${overlayVisible ? styles.visible : ''}`}
           aria-hidden="true"
         />
 

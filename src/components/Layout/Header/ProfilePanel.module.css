@@ -59,8 +59,10 @@
   pointer-events: none;
 }
 
-/* Фон отдельным слоем — растёт scale от центра аватара */
+/* Фон кругом от аватара (clip-path) — без scale-прямоугольника и вертикального «шва» */
 .panelSurface {
+  --reveal-r: 50px;
+  --reveal-r-max: 1200px;
   position: absolute;
   inset: 0;
   z-index: 0;
@@ -75,54 +77,41 @@
   box-shadow:
     -12px 0 40px rgba(0, 0, 0, 0.35),
     inset 1px 0 0 rgba(255, 255, 255, 0.04);
-  transform-origin: var(--reveal-x) var(--reveal-y);
-  transform: scale(var(--reveal-scale));
   opacity: 0;
-  border-radius: 50%;
-  will-change: transform, opacity, border-radius;
+  clip-path: circle(0px at var(--reveal-x) var(--reveal-y));
+  will-change: clip-path, opacity;
   pointer-events: none;
 }
 
 .panel.phaseFlyIn .panelSurface {
   opacity: 0;
-  transform: scale(var(--reveal-scale));
-  border-radius: 50%;
+  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
   transition: none;
 }
 
-/* Фон совпадает с аватаром — без роста ещё */
 .panel.phaseLand .panelSurface {
   opacity: 1;
-  transform: scale(var(--reveal-scale));
-  border-radius: 50%;
+  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
   transition: none;
 }
 
 .panel.phaseExpand .panelSurface,
 .panel.phaseReady .panelSurface {
   opacity: 1;
-  transform: scale(1);
-  border-radius: 0;
-  transition:
-    transform 0.62s cubic-bezier(0.16, 1, 0.3, 1),
-    border-radius 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  clip-path: circle(var(--reveal-r-max) at var(--reveal-x) var(--reveal-y));
+  transition: clip-path 0.7s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .panel.phaseCollapse .panelSurface {
   opacity: 1;
-  transform: scale(var(--reveal-scale));
-  border-radius: 50%;
-  transition:
-    transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
-    border-radius 0.42s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity 0.35s ease 0.1s;
+  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  transition: clip-path 0.36s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .panel.phaseFlyOut .panelSurface {
   opacity: 0;
-  transform: scale(var(--reveal-scale));
-  border-radius: 50%;
-  transition: opacity 0.15s ease;
+  clip-path: circle(var(--reveal-r) at var(--reveal-x) var(--reveal-y));
+  transition: opacity 0.12s ease;
 }
 
 .panelContent {
