@@ -24,9 +24,10 @@
   background: #000;
   position: absolute;
   inset: 0;
-  /* Blur только canvas — не трогает форму поверх */
-  filter: blur(7px);
-  /* Компенсация мягких краёв от filter */
-  transform: scale(1.06);
+  /* Blur только canvas — не трогает форму поверх.
+     ~«13%» из макета → 13px (CSS blur только в length, не в %). */
+  filter: blur(13px);
+  /* Компенсация мягких краёв от filter (сильнее blur → чуть больший scale) */
+  transform: scale(1.1);
   transform-origin: center center;
 }
