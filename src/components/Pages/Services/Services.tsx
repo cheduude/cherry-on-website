@@ -13,9 +13,20 @@ import {
   HardDrive,
   Router,
   ShoppingCart,
-  Sparkles,
   X,
-  Code
+  Code,
+  Search,
+  Settings,
+  LifeBuoy,
+  BadgeCheck,
+  SlidersHorizontal,
+  Headphones,
+  Wrench,
+  Bot,
+  Globe,
+  Smartphone,
+  Terminal,
+  type LucideIcon,
 } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -53,6 +64,23 @@ const SERVICE_FEATURES = [
   'Помощь в обслуживании',
   'Гарантия',
 ] as const;
+
+const FEATURE_ICONS: Record<string, LucideIcon> = {
+  Подбор: Search,
+  Настройка: Settings,
+  'Помощь в обслуживании': LifeBuoy,
+  Гарантия: BadgeCheck,
+  'Подбор оптимальной конфигурации': SlidersHorizontal,
+  'Помощь и поддержка': Headphones,
+  Обслуживание: Wrench,
+  Боты: Bot,
+  Сайты: Globe,
+  Приложения: Smartphone,
+  Скрипты: Terminal,
+};
+
+const getFeatureIcon = (feature: string): LucideIcon =>
+  FEATURE_ICONS[feature] ?? Settings;
 
 const services = [
   {
@@ -541,12 +569,15 @@ const Services = () => {
                       <>
                         {/* Обычные фичи для других услуг */}
                         <div className={styles.features}>
-                          {service.features.map((feature, idx) => (
-                            <div key={idx} className={styles.feature}>
-                              <Sparkles className={styles.featureIcon} />
-                              <span>{feature}</span>
-                            </div>
-                          ))}
+                          {service.features.map((feature, idx) => {
+                            const FeatureIcon = getFeatureIcon(feature);
+                            return (
+                              <div key={idx} className={styles.feature}>
+                                <FeatureIcon className={styles.featureIcon} aria-hidden />
+                                <span>{feature}</span>
+                              </div>
+                            );
+                          })}
                         </div>
 
                         {/* Эти услуги оформляются по согласованию; заказа и оплаты через сайт пока нет. */}
