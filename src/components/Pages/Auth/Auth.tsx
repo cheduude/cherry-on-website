@@ -550,7 +550,9 @@ const Auth: React.FC = () => {
                   ref={cardWrapRef}
                   className={`card-3d-wrap mx-auto ${isMobile ? 'mobile-card-3d' : ''}${isResetOpen ? ' is-reset-open' : ''}`}
                 >
-                  <div className={`card-3d-wrapper ${isMobile ? 'mobile-card-wrapper' : ''}`}>
+                  <div
+                    className={`card-3d-wrapper${isMobile ? ' mobile-card-wrapper' : ''}${isAnimating ? ' is-flipping' : ''}`}
+                  >
                     <LoginForm
                       formData={formData}
                       onInputChange={handleInputChange}
