@@ -6,6 +6,7 @@ interface LoginFormProps {
   onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (e: React.FormEvent) => void;
   isSubmitting: boolean;
+  onResetOpenChange?: (isOpen: boolean) => void;
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({
@@ -13,6 +14,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
   onInputChange,
   onSubmit,
   isSubmitting,
+  onResetOpenChange,
 }) => {
   const [isResetOpen, setIsResetOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
@@ -21,7 +23,11 @@ const LoginForm: React.FC<LoginFormProps> = ({
   const hasPassword = formData.loginPassword.length > 0;
 
   const toggleResetForm = () => {
-    setIsResetOpen((isOpen) => !isOpen);
+    setIsResetOpen((isOpen) => {
+      const next = !isOpen;
+      onResetOpenChange?.(next);
+      return next;
+    });
     setShowResetPlaceholder(false);
     if (!isResetOpen) setResetEmail(formData.loginEmail);
   };

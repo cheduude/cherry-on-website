@@ -1,5 +1,5 @@
 // src/components/Auth/Auth.tsx
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { useNotifications } from '../../../contexts/NotificationContext';
@@ -48,6 +48,8 @@ const Auth: React.FC = () => {
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
   const telegramButtonRef = useRef<HTMLDivElement>(null);
+  const cardWrapRef = useRef<HTMLDivElement>(null);
+  const [isResetOpen, setIsResetOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     loginEmail: '',
@@ -63,6 +65,34 @@ const Auth: React.FC = () => {
       navigate('/', { replace: true });
     }
   }, [isAuthenticated, navigate]);
+
+  // Высота 3D-карточки = высота контента активной стороны (иначе reset наезжает на Telegram)
+  useLayoutEffect(() => {
+    const wrap = cardWrapRef.current;
+    if (!wrap) return;
+
+    const face = wrap.querySelector(isLogin ? '.card-front' : '.card-back') as HTMLElement | null;
+    const content = face?.querySelector('.center-wrap') as HTMLElement | null;
+    if (!content) return;
+
+    const syncHeight = () => {
+      const nextHeight = Math.ceil(content.getBoundingClientRect().height);
+      if (nextHeight <= 0) return;
+      wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
+    };
+
+    syncHeight();
+    const frame = window.requestAnimationFrame(syncHeight);
+    const afterOpen = window.setTimeout(syncHeight, 320);
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(content);
+
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(afterOpen);
+      observer.disconnect();
+    };
+  }, [isLogin, isResetOpen, isAnimating, isMobile, formData.signupPassword]);
 
   // Определение мобильного устройства
   useEffect(() => {
@@ -488,13 +518,17 @@ const Auth: React.FC = () => {
                   onChange={handleFormToggle}
                 />
                 <label htmlFor="reg-log"></label>
-                <div className={`card-3d-wrap mx-auto ${isMobile ? 'mobile-card-3d' : ''}`}>
+                <div
+                  ref={cardWrapRef}
+                  className={`card-3d-wrap mx-auto ${isMobile ? 'mobile-card-3d' : ''}${isResetOpen ? ' is-reset-open' : ''}`}
+                >
                   <div className={`card-3d-wrapper ${isMobile ? 'mobile-card-wrapper' : ''}`}>
                     <LoginForm
                       formData={formData}
                       onInputChange={handleInputChange}
                       onSubmit={handleLoginSubmit}
                       isSubmitting={isSubmitting}
+                      onResetOpenChange={setIsResetOpen}
                     />
                     <SignupForm
                       formData={formData}
