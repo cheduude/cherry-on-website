@@ -49,6 +49,40 @@
   color: var(--color-accent);
 }
 
+.editPanel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 320ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 240ms ease;
+}
+
+.editPanelOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.editPanelInner {
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 0;
+}
+
+.editPanelOpen .editPanelInner {
+  padding-top: 4px;
+}
+
+.editPanel .form {
+  padding-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editPanel {
+    transition: none;
+  }
+}
+
 .card {
   background: var(--color-surface);
   -webkit-backdrop-filter: blur(10px);
