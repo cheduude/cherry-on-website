@@ -66,7 +66,8 @@ const Auth: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  // Высота 3D-карточки = высота контента активной стороны (иначе reset наезжает на Telegram)
+  // Высота 3D-карточки = layout-высота контента через offsetHeight
+  // (getBoundingClientRect на flip с rotateY раздувает высоту → дёрганье вниз).
   useLayoutEffect(() => {
     const wrap = cardWrapRef.current;
     if (!wrap) return;
@@ -76,34 +77,46 @@ const Auth: React.FC = () => {
     if (!content) return;
 
     const syncHeight = () => {
-      const nextHeight = Math.ceil(content.getBoundingClientRect().height);
+      const nextHeight = content.offsetHeight;
       if (nextHeight <= 0) return;
       wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
     };
 
-    // На открытии/закрытии reset RO может пропустить кадры — догоняем rAF ~300ms
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(content);
+
+    return () => observer.disconnect();
+  }, [isLogin, isMobile, formData.signupPassword]);
+
+  // Пока анимируется reset — догоняем высоту каждый кадр (без участия flip)
+  useLayoutEffect(() => {
+    const wrap = cardWrapRef.current;
+    if (!wrap || !isLogin) return;
+
+    const content = wrap.querySelector('.card-front .center-wrap') as HTMLElement | null;
+    if (!content) return;
+
     let raf = 0;
     let running = true;
     const startedAt = performance.now();
     const tick = () => {
       if (!running) return;
-      syncHeight();
+      const nextHeight = content.offsetHeight;
+      if (nextHeight > 0) {
+        wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
+      }
       if (performance.now() - startedAt < 320) {
         raf = window.requestAnimationFrame(tick);
       }
     };
-
-    syncHeight();
     raf = window.requestAnimationFrame(tick);
-    const observer = new ResizeObserver(syncHeight);
-    observer.observe(content);
 
     return () => {
       running = false;
       window.cancelAnimationFrame(raf);
-      observer.disconnect();
     };
-  }, [isLogin, isResetOpen, isAnimating, isMobile, formData.signupPassword]);
+  }, [isResetOpen, isLogin]);
 
   // Определение мобильного устройства
   useEffect(() => {
