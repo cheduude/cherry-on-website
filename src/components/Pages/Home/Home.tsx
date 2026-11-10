@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import styles from './Home.module.css';
-import { useDeviceDetect } from '../../../hooks/useDeviceDetect';
 import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
 import { mentionsCertificate } from '../../../lib/vpnProductAccess';
 import gsap from 'gsap';
@@ -60,54 +59,40 @@ const initialTestimonials: Testimonial[] = [
 ];
 
 const Home: React.FC = () => {
-  const { isMobile } = useDeviceDetect();
   const { canSeeVpnProduct } = useVpnProductAccess();
-  const heroRef = useRef<HTMLDivElement>(null);
   const servicesRef = useRef<HTMLDivElement>(null);
   const testimonialRef = useRef<HTMLDivElement>(null);
   
   // Состояние для отзывов (начинаем с демо-данных)
   const [realTestimonials, setRealTestimonials] = useState<Testimonial[]>(initialTestimonials);
 
-  // Избранные услуги для тизера — сертификаты только при VPN-доступе
-  const featuredServices = useMemo(() => {
-    const all = [
+  // Тизер услуг на главной: 3 блока без описания, только заголовок + «Подробнее»
+  const featuredServices = useMemo(
+    () => [
       {
-        id: 'certificates',
-        title: 'Цифровой сертификат',
-        description:
-          'Цифровой сертификат для защиты сети. Безопасное и анонимное подключение с гарантией конфиденциальности. Поддержка всех устройств.',
-        features: ['Шифрование трафика', 'Все устройства', '24/7 поддержка'],
+        id: 'custom-dev',
+        title: 'Разработка под заказ',
         color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
         delay: 0.1,
-        serviceId: 0,
+        serviceId: 5,
       },
       {
-        id: 'vps',
-        title: 'VPS',
-        description:
-          'Виртуальные серверы с мощным железом и низкой задержкой. Полный root доступ. В тестовом режиме.',
-        features: ['Root доступ', 'SSD/NVMe', 'HDD', 'Linux/Windows', 'DDoS защита'],
-        color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-        delay: 0.2,
-        serviceId: 1,
-      },
-      {
-        id: 'router',
-        title: 'Настройка сетевого оборудования и сетей',
-        description: canSeeVpnProduct
-          ? 'Настройка сетевых параметров устройства + VPN сертификат на год. Оптимизация для игр и стриминга.'
-          : 'Настройка сетевых параметров устройства. Оптимизация для игр и стриминга.',
-        features: canSeeVpnProduct
-          ? ['Сертификат на год', 'Настройка', 'Гарантия']
-          : ['Настройка', 'Оптимизация', 'Гарантия'],
+        id: 'network',
+        title: 'Сетевое оборудование',
         color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-        delay: 0.3,
+        delay: 0.2,
         serviceId: 3,
       },
-    ];
-    return canSeeVpnProduct ? all : all.filter((s) => s.id !== 'certificates');
-  }, [canSeeVpnProduct]);
+      {
+        id: 'infra',
+        title: 'Инфраструктура под ключ',
+        color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+        delay: 0.3,
+        serviceId: 1,
+      },
+    ],
+    [],
+  );
 
   const visibleTestimonials = useMemo(() => {
     if (canSeeVpnProduct) return realTestimonials;
@@ -147,54 +132,7 @@ const Home: React.FC = () => {
     document.body.style.overflow = '';
     document.body.style.paddingRight = '';
 
-    // Анимации для героя
-    if (!isMobile) {
-      const heroTl = gsap.timeline();
-      heroTl
-        .fromTo(
-          '.hero-title',
-          { 
-            opacity: 0, 
-            y: 50 
-          },
-          { 
-            opacity: 1, 
-            y: 0, 
-            duration: 1, 
-            ease: 'power3.out' 
-          }
-        )
-        .fromTo(
-          '.hero-subtitle',
-          { 
-            opacity: 0, 
-            y: 30 
-          },
-          { 
-            opacity: 1, 
-            y: 0, 
-            duration: 0.8, 
-            ease: 'power2.out' 
-          },
-          '-=0.5'
-        )
-        .fromTo(
-          '.hero-cta',
-          { 
-            opacity: 0, 
-            scale: 0.9 
-          },
-          { 
-            opacity: 1, 
-            scale: 1, 
-            duration: 0.6, 
-            ease: 'back.out(1.7)' 
-          },
-          '-=0.3'
-        );
-    }
-
-    // Анимации для тизера услуг
+    // Анимации для тизера услуг (heroContent скрыт)
     featuredServices.forEach((_, index) => {
       gsap.fromTo(
         `.service-card-${index}`,
@@ -211,31 +149,10 @@ const Home: React.FC = () => {
           ease: 'power3.out',
           scrollTrigger: {
             trigger: `.service-card-${index}`,
-            start: 'top 80%',
+            start: 'top 90%',
             end: 'top 30%',
             toggleActions: 'play none none reverse',
             markers: false,
-          },
-        }
-      );
-
-      gsap.fromTo(
-        `.feature-${index}`,
-        {
-          opacity: 0,
-          y: 20,
-          scale: 0.8,
-        },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.5,
-          stagger: 0.1,
-          scrollTrigger: {
-            trigger: `.service-card-${index}`,
-            start: 'top 70%',
-            toggleActions: 'play none none reverse',
           },
         }
       );
@@ -266,27 +183,12 @@ const Home: React.FC = () => {
       );
     }
 
-    // Параллакс эффект для героя
-    if (!isMobile) {
-      gsap.to('.hero-background', {
-        yPercent: 30,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '.hero-section',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-        },
-      });
-    }
-
-    // Обновляем ScrollTrigger
     ScrollTrigger.refresh();
 
     return () => {
       ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     };
-  }, [isMobile, realTestimonials.length]);
+  }, [realTestimonials.length, featuredServices]);
 
   // Функция для отображения звезд рейтинга
   const renderStars = (rating: number) => {
@@ -340,45 +242,10 @@ const Home: React.FC = () => {
 
   return (
     <div className={styles.container}>
-      {/* Герой секция */}
-      <section 
-        ref={heroRef} 
-        className={`${styles.hero} hero-section`}
-      >
-        <div className={`${styles.heroBackground} hero-background`} />
-        <div className={styles.heroContent}>
-          <h1 className={`${styles.heroTitle} hero-title`}>
-            Начинающая команда
-            <span className={styles.gradientText}> разработчиков</span>
-          </h1>
-          <p className={`${styles.heroSubtitle} hero-subtitle`}>
-            Безопасность, анонимность и высокая скорость для вашего цифрового
-            мира
-          </p>
-          <div className={`${styles.heroButtons} hero-cta`}>
-            <Link 
-              to="/services" 
-              className={styles.primaryButton}
-            >
-              Ознакомиться с услугами
-            </Link>
-          </div>
-        </div>
-
-        {/* Анимированные элементы */}
-        {!isMobile && (
-          <>
-            <div className={styles.floatingCircle1} />
-            <div className={styles.floatingCircle2} />
-            <div className={styles.floatingCircle3} />
-          </>
-        )}
-      </section>
-
-      {/* Тизер услуг */}
+      {/* Тизер услуг — сразу после шапки (heroContent скрыт) */}
       <section 
         ref={servicesRef} 
-        className={styles.services}
+        className={`${styles.services} ${styles.servicesAsHero}`}
       >
         <div className={styles.sectionHeader}>
           <h2 className={styles.sectionTitle}>
@@ -400,35 +267,9 @@ const Home: React.FC = () => {
               }}
             >
               <div className={styles.serviceCardInner}>
-                {/* Бейджи статуса */}
-                {service.id === 'certificates' && (
-                  <div className={styles.statusBadge}>
-                    <span className={styles.statusBadgeText}>В разработке</span>
-                  </div>
-                )}
-                
-                {service.id === 'vps' && (
-                  <div className={styles.testModeBadge}>
-                    <span className={styles.statusBadgeText}>Тестовый режим</span>
-                  </div>
-                )}
-                
                 <h3 className={styles.serviceTitle}>
                   {service.title}
                 </h3>
-                <p className={styles.serviceDescription}>
-                  {service.description}
-                </p>
-                <div className={styles.features}>
-                  {service.features.map((feature, featureIndex) => (
-                    <span
-                      key={featureIndex}
-                      className={`${styles.feature} feature-${index}`}
-                    >
-                      {feature}
-                    </span>
-                  ))}
-                </div>
                 <Link
                   to="/services"
                   onClick={() => handleServiceClick(service.serviceId)}

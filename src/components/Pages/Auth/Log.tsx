@@ -39,7 +39,6 @@ const LoginForm: React.FC<LoginFormProps> = ({
     <div className="card-front">
       <div className="center-wrap">
         <div className="section text-center">
-          <h4 className="mb-4 pb-3">{'\u0412\u043e\u0439\u0442\u0438'}</h4>
           <form onSubmit={onSubmit}>
             <div className="form-group">
               <input

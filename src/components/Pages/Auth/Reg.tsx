@@ -30,9 +30,8 @@ const SignupForm: React.FC<SignupFormProps> = ({
     <div className="card-back">
       <div className="center-wrap">
         <div className="section text-center">
-          <h4 className="mb-4 pb-3">Регистрация</h4>
-          <form onSubmit={onSubmit}>  
-            <div className="form-group mt-2">
+          <form onSubmit={onSubmit}>
+            <div className="form-group">
               <input
                 type="email"
                 name="signupEmail"

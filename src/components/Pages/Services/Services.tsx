@@ -49,7 +49,7 @@ const formatDeviceLabel = (count: number) => {
 
 const SERVICE_FEATURES = [
   'Подбор',
-  'Настройка оборудования',
+  'Настройка',
   'Помощь в обслуживании',
   'Гарантия',
 ] as const;
@@ -64,15 +64,20 @@ const services = [
     status: 'active'
   },
   {
-    name: 'VPS',
-    desc: 'Виртуальные серверы с мощным железом и низкой задержкой. Полный root доступ.',
+    name: 'Инфраструктура под ключ',
+    desc: 'Подбор оптимальной конфигурации, настройка, помощь и поддержка, обслуживание.',
     icon: Server,
-    features: [...SERVICE_FEATURES],
+    features: [
+      'Подбор оптимальной конфигурации',
+      'Настройка',
+      'Помощь и поддержка',
+      'Обслуживание',
+    ],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
   {
-    name: 'NVMe Диски',
+    name: 'Облачное хранилище',
     desc: 'Облачное хранилище на быстрых NVMe накопителях. Аналог Google Диска с повышенной скоростью.',
     icon: HardDrive,
     features: [...SERVICE_FEATURES],
@@ -80,7 +85,7 @@ const services = [
     status: 'active'
   },
   {
-    name: 'Настройка сетевого оборудования и сетей',
+    name: 'Сетевое оборудование',
     desc: 'Настройка сетевых параметров устройства + цифровой сертификат на год. Оптимизация для игр и стриминга.',
     icon: Router,
     features: [...SERVICE_FEATURES],
@@ -88,8 +93,8 @@ const services = [
     status: 'active'
   },
   {
-    name: 'Пополнение аккаунтов',
-    desc: 'Steam, ChatGPT, Spotify, Grok и другие сервисы. Моментальное пополнение.',
+    name: 'Помощь в пополнении/покупке',
+    desc: 'Steam, Grok, Spotify, ChatGPT и другие сервисы. Моментальное пополнение и помощь с покупкой.',
     icon: ShoppingCart,
     features: [...SERVICE_FEATURES],
     price: 'Обсуждаемая цена',
@@ -97,9 +102,9 @@ const services = [
   },
   {
     name: 'Разработка под заказ',
-    desc: 'Разработка ботов, сайтов, мобильных приложений и другого программного обеспечения под ваши задачи.',
+    desc: 'Боты, сайты, приложения и скрипты под ваши задачи.',
     icon: Code,
-    features: [...SERVICE_FEATURES],
+    features: ['Боты', 'Сайты', 'Приложения', 'Скрипты'],
     price: 'Обсуждаемая цена',
     status: 'active'
   }
@@ -119,7 +124,7 @@ const Services = () => {
       .map((service, originalIndex) => ({ ...service, originalIndex }))
       .filter((service) => canSeeVpnProduct || service.name !== 'Цифровые Сертификаты')
       .map((service) => {
-        if (!canSeeVpnProduct && service.name === 'Настройка сетевого оборудования и сетей') {
+        if (!canSeeVpnProduct && service.name === 'Сетевое оборудование') {
           return {
             ...service,
             desc: 'Настройка сетевых параметров устройства. Оптимизация для игр и стриминга.',

@@ -329,6 +329,24 @@ body {
   background: none;
 }
 
+/* Hero скрыт — услуги сразу под шапкой, компактные карточки без описания */
+.servicesAsHero {
+  padding-top: 88px;
+  padding-bottom: 72px;
+}
+
+.servicesAsHero .serviceCardInner {
+  padding-top: 28px;
+  padding-right: 24px;
+  padding-bottom: 28px;
+  padding-left: 24px;
+  min-height: 0;
+}
+
+.servicesAsHero .serviceTitle {
+  margin-bottom: 1.25rem;
+}
+
 .servicesGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));

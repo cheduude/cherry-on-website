@@ -366,7 +366,8 @@ body.auth-page-isolated .main-content {
 }
 
 .auth-layout .card-3d-wrap {
-  --auth-card-height: 360px;
+  /* Стартовая высота до ResizeObserver; без заголовков Войти/Регистрация — ниже */
+  --auth-card-height: 300px;
   position: relative;
   width: 440px;
   max-width: 100%;
@@ -374,7 +375,8 @@ body.auth-page-isolated .main-content {
   min-height: var(--auth-card-height);
   transform-style: preserve-3d;
   perspective: 800px;
-  margin-top: 40px;
+  /* Небольшой отступ под блок переключателя над карточкой (оптический центр колонки) */
+  margin-top: 24px;
   margin-right: auto;
   margin-bottom: 0;
   margin-left: auto;
@@ -452,9 +454,10 @@ body.auth-page-isolated .main-content {
 .auth-layout .center-wrap {
   position: relative;
   width: 100%;
+  /* Без заголовка Войти/Регистрация — контент заполняет карточку без лишней пустоты сверху */
   padding-top: 28px;
   padding-right: 30px;
-  padding-bottom: 20px;
+  padding-bottom: 28px;
   padding-left: 30px;
   transform: none;
   z-index: 20;
@@ -841,9 +844,9 @@ body.auth-page-isolated .main-content {
   }
  
   .auth-layout .center-wrap {
-    padding-top: 20px;
+    padding-top: 24px;
     padding-right: 20px;
-    padding-bottom: 20px;
+    padding-bottom: 24px;
     padding-left: 20px;
   }
  
