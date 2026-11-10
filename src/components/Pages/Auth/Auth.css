@@ -384,8 +384,9 @@ body.auth-page-isolated .main-content {
   /* 100% wrap: обе стороны одного силуэта при flip (контент сверху в center-wrap) */
   height: 100%;
   min-height: 100%;
-  /* Без backdrop-filter на самой грани: вместе с 3D/will-change мылит текст */
-  background: rgba(22, 22, 22, 0.78);
+  background: rgba(22, 22, 22, 0.7);
+  -webkit-backdrop-filter: blur(50px);
+  backdrop-filter: blur(50px);
   border-radius: 20px;
   border-width: 1px;
   border-style: solid;
@@ -393,16 +394,17 @@ body.auth-page-isolated .main-content {
   position: absolute;
   left: 0;
   top: 0;
-  transform-style: flat;
+  transform-style: preserve-3d;
   backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  -moz-backface-visibility: hidden;
   box-shadow:
     0 15px 35px rgba(0, 0, 0, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     inset 0 -1px 0 rgba(255, 255, 255, 0.1);
   overflow: hidden;
-  transition: none;
+  transition-property: all;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-delay: 0s;
   pointer-events: auto;
 }
 
@@ -414,27 +416,12 @@ body.auth-page-isolated .main-content {
   left: 0;
   right: 0;
   height: 1px;
-  z-index: 1;
-  pointer-events: none;
   background: linear-gradient(
     90deg,
     transparent,
     rgba(255, 255, 255, 0.4),
     transparent
   );
-}
-
-/* Blur только на псевдослое под контентом — текст не попадает в filtered layer */
-.auth-layout .card-front::after, .auth-layout .card-back::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: rgba(22, 22, 22, 0.35);
-  -webkit-backdrop-filter: blur(40px);
-  backdrop-filter: blur(40px);
 }
 
 .auth-layout .card-back {
@@ -445,7 +432,7 @@ body.auth-page-isolated .main-content {
   transform: rotateY(180deg);
 }
 
-/* Контейнер для центрирования контента — плоский слой поверх glass (::after) */
+/* Контейнер для центрирования контента — без 3D/perspective (они мылят текст) */
 .auth-layout .center-wrap {
   position: relative;
   width: 100%;
@@ -453,12 +440,9 @@ body.auth-page-isolated .main-content {
   padding-right: 30px;
   padding-bottom: 20px;
   padding-left: 30px;
+  transform: none;
   z-index: 20;
   display: block;
-  transform: translateZ(0);
-  transform-style: flat;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: geometricPrecision;
 }
 
 .auth-layout .form-group {
@@ -521,7 +505,8 @@ body.auth-page-isolated .main-content {
   transition-duration: 200ms;
   transition-timing-function: linear;
   transition-delay: 0s;
-  /* Без backdrop-filter: внутри 3D-карточки даёт «мыльный» текст/бордеры */
+  -webkit-backdrop-filter: blur(50px);
+  backdrop-filter: blur(50px);
   font-family: 'Poppins', sans-serif;
 }
 
@@ -623,6 +608,8 @@ body.auth-page-isolated .main-content {
   text-align: center;
   border: none;
   background: linear-gradient(45deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: rgb(255, 255, 255);
   box-shadow:
     0 8px 32px rgba(31, 38, 135, 0.37),
@@ -687,7 +674,29 @@ body.auth-page-isolated .main-content {
   padding-top: 0.5rem;
 }
 
-/* liquidShift убран: бесконечная анимация border-radius + 3D → мыльный текст */
+/* Liquid glass animations */
+@keyframes liquidShift {
+  0% {
+    border-radius: 20px;
+  }
+  100% {
+    border-radius: 20px;
+  }
+  50% {
+    border-radius: 25px 15px 25px 15px;
+  }
+}
+
+.auth-layout .card-front, .auth-layout .card-back {
+  animation-name: liquidShift;
+  animation-duration: 8s;
+  animation-timing-function: ease-in-out;
+  animation-delay: 0s;
+  animation-iteration-count: infinite;
+  animation-direction: normal;
+  animation-fill-mode: none;
+  animation-play-state: running;
+}
 
 /* ===== TELEGRAM WIDGET FIXES ===== */
 
@@ -768,13 +777,14 @@ body.auth-page-isolated .main-content {
   color-scheme: only light;
 }
 
-/* Firefox: TG-виджет + фикс зеркального «ghosting» 3D-карточки */
+/* Firefox специфичные стили - ТОЛЬКО ДЛЯ ВИДЖЕТА */
 @-moz-document url-prefix() {
+  /* Фиксы только для портала и iframe, НЕ для карточек */
   #tg-root {
     position: fixed !important;
     transform: none !important;
   }
-
+  
   .tg-real-widget {
     transform: none !important;
     will-change: auto !important;
@@ -782,7 +792,7 @@ body.auth-page-isolated .main-content {
     backface-visibility: visible !important;
     pointer-events: auto !important;
   }
-
+  
   .tg-real-widget iframe {
     position: relative !important;
     z-index: 1000000 !important;
@@ -791,60 +801,12 @@ body.auth-page-isolated .main-content {
     opacity: 1 !important;
     visibility: visible !important;
   }
-
+  
+  /* Убираем backdrop-filter только у контейнера с виджетом */
   .telegram-auth-container {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     -moz-backdrop-filter: none !important;
-  }
-
-  /*
-   * Firefox + preserve-3d + backdrop-filter игнорирует backface-visibility:
-   * сквозь регистрацию просвечивает зеркальный «Войти» (и наоборот).
-   * Убираем blur с граней и явно прячем неактивную сторону.
-   */
-  .auth-layout .card-front,
-  .auth-layout .card-back,
-  .card-front,
-  .card-back {
-    -moz-backface-visibility: hidden !important;
-    backface-visibility: hidden !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    background: rgba(22, 22, 22, 0.94) !important;
-  }
-
-  .auth-layout .card-front::after,
-  .auth-layout .card-back::after,
-  .card-front::after,
-  .card-back::after {
-    content: none !important;
-    display: none !important;
-  }
-
-  .auth-layout .center-wrap {
-    transform: none !important;
-  }
-
-  /*
-   * Прячем неактивную грань ТОЛЬКО после flip (.is-flipping снят).
-   * Мгновенный visibility:hidden при старте → мерцание обратной стороны в FF.
-   */
-  .auth-layout .checkbox:not(:checked) ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-back,
-  .checkbox:not(:checked) ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-back {
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-
-  .auth-layout .checkbox:checked ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-front,
-  .checkbox:checked ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-front {
-    visibility: hidden !important;
-    pointer-events: none !important;
-  }
-
-  .auth-layout .card-3d-wrapper.is-flipping .card-front,
-  .auth-layout .card-3d-wrapper.is-flipping .card-back {
-    visibility: visible !important;
   }
 }
 
@@ -981,14 +943,9 @@ body.auth-page-isolated .main-content {
  
   .auth-layout .card-front, .auth-layout .card-back {
     border-radius: 16px;
-    background: rgba(22, 22, 22, 0.78);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .auth-layout .card-front::after, .auth-layout .card-back::after {
-    -webkit-backdrop-filter: blur(24px);
-    backdrop-filter: blur(24px);
+    background: rgba(22, 22, 22, 0.7);
+    -webkit-backdrop-filter: blur(30px);
+    backdrop-filter: blur(30px);
   }
  
   /* Firefox мобильные фиксы */
@@ -997,6 +954,13 @@ body.auth-page-isolated .main-content {
       -webkit-backdrop-filter: none !important;
       backdrop-filter: none !important;
       -moz-backdrop-filter: none !important;
+    }
+  }
+ 
+  /* Отключаем анимацию на мобильных для производительности */
+  @media (prefers-reduced-motion: reduce) {
+    .auth-layout .card-front, .auth-layout .card-back {
+      animation: none;
     }
   }
 }
@@ -1142,12 +1106,13 @@ body.auth-page-isolated .main-content {
   appearance: none;
 }
 
-/* will-change только на время flip (.is-flipping), иначе GPU-слой мылит текст */
+/* will-change только на время анимации flip — иначе текст на GPU-слое мылится */
 .auth-layout .card-3d-wrapper {
   will-change: auto;
 }
 
-.auth-layout .card-3d-wrapper.is-flipping {
+.auth-layout .checkbox:checked ~ .card-3d-wrap .card-3d-wrapper,
+.auth-layout .checkbox:not(:checked) ~ .card-3d-wrap .card-3d-wrapper {
   will-change: transform;
 }
 
@@ -1199,22 +1164,13 @@ body.auth-page-isolated .main-content {
     min-height: 100% !important;
     backface-visibility: hidden !important;
     -webkit-backface-visibility: hidden !important;
-    transform-style: flat !important;
     transition: none !important;
     animation: none !important;
     border-radius: 16px !important;
-    background: rgba(22, 22, 22, 0.78) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+    background: rgba(22, 22, 22, 0.7) !important;
+    -webkit-backdrop-filter: blur(30px) !important;
+    backdrop-filter: blur(30px) !important;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2) !important;
-  }
-
-  .auth-layout .card-front::after,
-  .auth-layout .card-back::after,
-  .card-front::after,
-  .card-back::after {
-    -webkit-backdrop-filter: blur(24px) !important;
-    backdrop-filter: blur(24px) !important;
   }
 
   .auth-layout .card-front,

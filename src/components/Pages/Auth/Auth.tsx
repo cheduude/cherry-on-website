@@ -518,9 +518,11 @@ const Auth: React.FC = () => {
     setSearchParams(nextSearchParams, { replace: true });
 
     if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
-    // Совпадает с CSS transition 0.3s (+ небольшой запас); 600ms давало ощутимую задержку
-    animationTimeoutRef.current = window.setTimeout(() => setIsAnimating(false), 320);
-  }, [isAnimating, isLogin, searchParams, setSearchParams]);
+    animationTimeoutRef.current = window.setTimeout(
+      () => setIsAnimating(false),
+      isMobile ? 300 : 600,
+    );
+  }, [isAnimating, isLogin, isMobile, searchParams, setSearchParams]);
 
   if (isAuthenticated) return null;
 
@@ -548,9 +550,7 @@ const Auth: React.FC = () => {
                   ref={cardWrapRef}
                   className={`card-3d-wrap mx-auto ${isMobile ? 'mobile-card-3d' : ''}${isResetOpen ? ' is-reset-open' : ''}`}
                 >
-                  <div
-                    className={`card-3d-wrapper${isMobile ? ' mobile-card-wrapper' : ''}${isAnimating ? ' is-flipping' : ''}`}
-                  >
+                  <div className={`card-3d-wrapper ${isMobile ? 'mobile-card-wrapper' : ''}`}>
                     <LoginForm
                       formData={formData}
                       onInputChange={handleInputChange}
