@@ -533,7 +533,7 @@ const Auth: React.FC = () => {
           <div className="row full-height justify-content-center">
             <div className="col-12 text-center align-self-center py-5">
               <div className="auth-section pb-5 pt-5 pt-sm-2 text-center">
-                <h6 className="mb-0 pb-3 auth-mode-labels">
+                <h6 className="mb-0 pb-3 auth-mode-labels auth-text-outside">
                   <span>Вход</span>
                   <span>Регистрация</span>
                 </h6>
