@@ -66,43 +66,46 @@ const Auth: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  // Высота 3D-карточки = layout-высота контента через offsetHeight
-  // (getBoundingClientRect на flip с rotateY раздувает высоту → дёрганье вниз).
+  // Высота 3D-карточки = max(login, signup) через offsetHeight.
+  // Иначе при flip wrap сжимается/растёт → Telegram и тоггл прыгают по вертикали.
+  // getBoundingClientRect при rotateY раздувает высоту — не используем.
   useLayoutEffect(() => {
     const wrap = cardWrapRef.current;
     if (!wrap) return;
 
-    const face = wrap.querySelector(isLogin ? '.card-front' : '.card-back') as HTMLElement | null;
-    const content = face?.querySelector('.center-wrap') as HTMLElement | null;
-    if (!content) return;
+    const frontContent = wrap.querySelector('.card-front .center-wrap') as HTMLElement | null;
+    const backContent = wrap.querySelector('.card-back .center-wrap') as HTMLElement | null;
+    if (!frontContent || !backContent) return;
 
     const syncHeight = () => {
-      const nextHeight = content.offsetHeight;
+      const nextHeight = Math.max(frontContent.offsetHeight, backContent.offsetHeight);
       if (nextHeight <= 0) return;
       wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
     };
 
     syncHeight();
     const observer = new ResizeObserver(syncHeight);
-    observer.observe(content);
+    observer.observe(frontContent);
+    observer.observe(backContent);
 
     return () => observer.disconnect();
-  }, [isLogin, isMobile, formData.signupPassword]);
+  }, [isMobile, formData.signupPassword]);
 
-  // Пока анимируется reset — догоняем высоту каждый кадр (без участия flip)
+  // Пока анимируется reset — догоняем max(front, back) каждый кадр
   useLayoutEffect(() => {
     const wrap = cardWrapRef.current;
     if (!wrap || !isLogin) return;
 
-    const content = wrap.querySelector('.card-front .center-wrap') as HTMLElement | null;
-    if (!content) return;
+    const frontContent = wrap.querySelector('.card-front .center-wrap') as HTMLElement | null;
+    const backContent = wrap.querySelector('.card-back .center-wrap') as HTMLElement | null;
+    if (!frontContent || !backContent) return;
 
     let raf = 0;
     let running = true;
     const startedAt = performance.now();
     const tick = () => {
       if (!running) return;
-      const nextHeight = content.offsetHeight;
+      const nextHeight = Math.max(frontContent.offsetHeight, backContent.offsetHeight);
       if (nextHeight > 0) {
         wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
       }
