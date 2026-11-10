@@ -288,11 +288,11 @@
   position: relative;
 }
 
-/* Hover только у свёрнутой карточки — в открытой не дёргать рамку/иконку при выборе в select */
+/* Hover у свёрнутой карточки отключён */
 .item:hover:not(.open) {
-  border-color: var(--color-accent);
-  transform: translateY(-4px) translateZ(0);
-  box-shadow: var(--shadow-medium);
+  border-color: var(--color-glass-border);
+  transform: none;
+  box-shadow: var(--shadow-soft);
 }
 
 .item.open {
@@ -319,7 +319,7 @@
 }
 
 .item:hover:not(.open)::before {
-  opacity: 0.5;
+  opacity: 0;
 }
 
 .item.open::before {
@@ -357,48 +357,25 @@
 }
 
 .iconWrapper {
-  width: 50px;
-  height: 50px;
-  background: linear-gradient(135deg, 
-    color-mix(in srgb, var(--color-accent) 10%, transparent) 0%, 
-    color-mix(in srgb, var(--color-accent-hover) 5%, transparent) 100%);
-  padding-top: 10px;
-  padding-right: 10px;
-  padding-bottom: 10px;
-  padding-left: 10px;
-  border-radius: 14px;
-  border-width: 1px;
-  border-style: solid;
-  border-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  width: 28px;
+  height: 28px;
+  background: none;
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  padding-left: 0;
+  border: none;
+  border-radius: 0;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition-property: all;
-  transition-duration: 0.3s;
-  transition-timing-function: ease;
-  transition-delay: 0s;
-}
-
-.item:hover:not(.open) .iconWrapper {
-  background: linear-gradient(135deg, 
-    color-mix(in srgb, var(--color-accent) 15%, transparent) 0%, 
-    color-mix(in srgb, var(--color-accent-hover) 10%, transparent) 100%);
-  transform: scale(1.05);
 }
 
 .itemIcon {
   width: 28px;
   height: 28px;
   color: var(--color-accent);
-  transition-property: transform;
-  transition-duration: 0.3s;
-  transition-timing-function: ease;
-  transition-delay: 0s;
-}
-
-.item:hover:not(.open) .itemIcon {
-  transform: scale(1.1);
 }
 
 .itemInfo {
@@ -425,7 +402,7 @@
 }
 
 .item:hover:not(.open) .itemInfo h3 {
-  color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .price {
@@ -1142,12 +1119,8 @@
   }
   
   .iconWrapper {
-    width: 46px;
-    height: 46px;
-    padding-top: 9px;
-    padding-right: 9px;
-    padding-bottom: 9px;
-    padding-left: 9px;
+    width: 26px;
+    height: 26px;
   }
   
   .itemIcon {
@@ -1208,12 +1181,8 @@
   }
   
   .iconWrapper {
-    width: 42px;
-    height: 42px;
-    padding-top: 8px;
-    padding-right: 8px;
-    padding-bottom: 8px;
-    padding-left: 8px;
+    width: 24px;
+    height: 24px;
   }
   
   .itemIcon {
@@ -1552,12 +1521,8 @@
   }
   
   .iconWrapper {
-    width: 48px;
-    height: 48px;
-    padding-top: 9px;
-    padding-right: 9px;
-    padding-bottom: 9px;
-    padding-left: 9px;
+    width: 26px;
+    height: 26px;
   }
   
   .itemIcon {
@@ -1651,7 +1616,7 @@
 }
 
 [data-theme="light"] .item:hover:not(.open) {
-  border-color: var(--color-accent);
+  border-color: color-mix(in srgb, var(--color-border) 50%, transparent);
 }
 
 [data-theme="light"] .item.open {

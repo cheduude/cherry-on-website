@@ -347,6 +347,29 @@ body {
   margin-bottom: 1.25rem;
 }
 
+.serviceIconWrapper {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 1rem;
+  background: none;
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  padding-left: 0;
+  border: none;
+  border-radius: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.serviceIcon {
+  width: 28px;
+  height: 28px;
+  color: var(--color-accent);
+}
+
 .servicesGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));

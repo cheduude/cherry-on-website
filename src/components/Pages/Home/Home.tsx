@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Code, Router, Server, type LucideIcon } from 'lucide-react';
 import styles from './Home.module.css';
 import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
 import { mentionsCertificate } from '../../../lib/vpnProductAccess';
@@ -66,15 +67,23 @@ const Home: React.FC = () => {
   // Состояние для отзывов (начинаем с демо-данных)
   const [realTestimonials, setRealTestimonials] = useState<Testimonial[]>(initialTestimonials);
 
-  // Тизер услуг на главной: 3 блока без описания, только заголовок + «Подробнее»
+  // Тизер услуг на главной: 3 блока без описания, иконки как на /services
   const featuredServices = useMemo(
-    () => [
+    (): Array<{
+      id: string;
+      title: string;
+      color: string;
+      delay: number;
+      serviceId: number;
+      icon: LucideIcon;
+    }> => [
       {
         id: 'custom-dev',
         title: 'Разработка под заказ',
         color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
         delay: 0.1,
         serviceId: 5,
+        icon: Code,
       },
       {
         id: 'network',
@@ -82,6 +91,7 @@ const Home: React.FC = () => {
         color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
         delay: 0.2,
         serviceId: 3,
+        icon: Router,
       },
       {
         id: 'infra',
@@ -89,6 +99,7 @@ const Home: React.FC = () => {
         color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
         delay: 0.3,
         serviceId: 1,
+        icon: Server,
       },
     ],
     [],
@@ -257,29 +268,35 @@ const Home: React.FC = () => {
         </div>
 
         <div className={styles.servicesGrid}>
-          {featuredServices.map((service, index) => (
-            <div
-              key={service.id}
-              className={`${styles.serviceCard} service-card-${index}`}
-              style={{
-                background: service.color,
-                animationDelay: `${service.delay}s`,
-              }}
-            >
-              <div className={styles.serviceCardInner}>
-                <h3 className={styles.serviceTitle}>
-                  {service.title}
-                </h3>
-                <Link
-                  to="/services"
-                  onClick={() => handleServiceClick(service.serviceId)}
-                  className={styles.serviceLink}
-                >
-                  Подробнее →
-                </Link>
+          {featuredServices.map((service, index) => {
+            const Icon = service.icon;
+            return (
+              <div
+                key={service.id}
+                className={`${styles.serviceCard} service-card-${index}`}
+                style={{
+                  background: service.color,
+                  animationDelay: `${service.delay}s`,
+                }}
+              >
+                <div className={styles.serviceCardInner}>
+                  <div className={styles.serviceIconWrapper}>
+                    <Icon className={styles.serviceIcon} aria-hidden />
+                  </div>
+                  <h3 className={styles.serviceTitle}>
+                    {service.title}
+                  </h3>
+                  <Link
+                    to="/services"
+                    onClick={() => handleServiceClick(service.serviceId)}
+                    className={styles.serviceLink}
+                  >
+                    Подробнее →
+                  </Link>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         <div className={styles.seeAllContainer}>
