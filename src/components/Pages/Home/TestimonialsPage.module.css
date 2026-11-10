@@ -28,11 +28,12 @@
   }
   
   .hero {
-    padding: 40px 10px;
+    padding: 52px 10px 8px;
+    min-height: 0;
   }
   
   .heroContent {
-    padding: 10px;
+    padding: 4px 10px;
   }
   
   .statsSection, 
@@ -109,8 +110,8 @@
   }
   
   .hero {
-    min-height: 40vh;
-    padding: 40px 30px;
+    min-height: 0;
+    padding: 56px 30px 12px;
   }
   
   .heroContent {
@@ -199,12 +200,12 @@
    ГЕРОЙ СЕКЦИЯ
    =============================== */
 .hero {
-  min-height: 50vh;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  padding: 60px 20px;
+  padding: 72px 20px 16px;
   overflow: hidden;
   width: 100%;
   z-index: 1;
@@ -251,7 +252,7 @@
   text-align: center;
   z-index: 1;
   width: 100%;
-  padding: 20px;
+  padding: 8px 20px;
   margin: 0 auto;
 }
 
@@ -259,7 +260,7 @@
   font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 800;
   line-height: 1.1;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
   color: var(--color-text);
   word-wrap: break-word;
   overflow-wrap: break-word;
@@ -269,7 +270,7 @@
 .heroSubtitle {
   font-size: clamp(0.9rem, 2vw, 1.2rem);
   color: var(--color-text);
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   max-width: 600px;
   margin-left: auto;
   margin-right: auto;
@@ -1491,8 +1492,8 @@ a.submitButton:visited {
 /* Мелкие мобильные (до 360px) */
 @media (max-width: 360px) {
   .hero {
-    padding: 40px 15px;
-    min-height: 45vh;
+    padding: 52px 15px 8px;
+    min-height: 0;
   }
   
   .heroTitle {
@@ -1683,7 +1684,8 @@ a.submitButton:visited {
   }
   
   .hero {
-    padding: 50px 20px;
+    padding: 56px 20px 10px;
+    min-height: 0;
   }
   
   .statsContainer {
@@ -1804,8 +1806,8 @@ a.submitButton:visited {
 /* Мобильные устройства (до 768px) */
 @media (max-width: 768px) {
   .hero {
-    padding: 50px 20px;
-    min-height: 45vh;
+    padding: 56px 20px 10px;
+    min-height: 0;
   }
   
   .heroButtons,
@@ -1986,7 +1988,7 @@ a.submitButton:visited {
 /* Исправление для iOS Safari */
 @supports (-webkit-touch-callout: none) {
   .hero {
-    min-height: -webkit-fill-available;
+    min-height: 0;
   }
   
   html, body {

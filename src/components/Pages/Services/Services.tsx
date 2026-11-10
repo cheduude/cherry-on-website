@@ -29,9 +29,9 @@ import {
   Network,
   Gamepad2,
   MonitorPlay,
-  Music,
-  MessageSquare,
-  Sparkles,
+  Package,
+  Wallet,
+  RefreshCw,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -80,6 +80,7 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
   'Помощь и поддержка': Headphones,
   Обслуживание: Wrench,
   Боты: Bot,
+  'Боты/Чат-боты/Агенты': Bot,
   Сайты: Globe,
   Приложения: Smartphone,
   Скрипты: Terminal,
@@ -87,10 +88,10 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
   'Оптимизация для игр': Gamepad2,
   'Оптимизация для стриминга': MonitorPlay,
   Поддержка: Headphones,
-  Steam: Gamepad2,
-  Grok: Sparkles,
-  Spotify: Music,
-  ChatGPT: MessageSquare,
+  'Заказы из-за рубежа': Package,
+  'Пополнение аккаунтов': Wallet,
+  'Продление подписок': RefreshCw,
+  'Сопровождение и Поддержка': LifeBuoy,
 };
 
 const getFeatureIcon = (feature: string): LucideIcon =>
@@ -103,6 +104,35 @@ const services = [
     icon: Shield,
     features: [...SERVICE_FEATURES],
     price: 'по тарифам',
+    status: 'active'
+  },
+  {
+    name: 'Разработка под заказ',
+    desc: 'Боты, сайты, приложения и скрипты под ваши задачи.',
+    icon: Code,
+    features: ['Боты/Чат-боты/Агенты', 'Сайты', 'Приложения', 'Скрипты'],
+    price: 'Обсуждаемая цена',
+    status: 'active'
+  },
+  {
+    name: 'Помощь в пополнении/покупке',
+    desc: 'Steam, Grok, Spotify, ChatGPT и другие сервисы. Моментальное пополнение и помощь с покупкой.',
+    icon: ShoppingCart,
+    features: [
+      'Заказы из-за рубежа',
+      'Пополнение аккаунтов',
+      'Продление подписок',
+      'Сопровождение и Поддержка',
+    ],
+    price: 'Обсуждаемая цена',
+    status: 'active'
+  },
+  {
+    name: 'Облачное хранилище',
+    desc: 'Облачное хранилище на быстрых NVMe накопителях. Аналог Google Диска с повышенной скоростью.',
+    icon: HardDrive,
+    features: [...SERVICE_FEATURES],
+    price: 'Обсуждаемая цена',
     status: 'active'
   },
   {
@@ -119,14 +149,6 @@ const services = [
     status: 'active'
   },
   {
-    name: 'Облачное хранилище',
-    desc: 'Облачное хранилище на быстрых NVMe накопителях. Аналог Google Диска с повышенной скоростью.',
-    icon: HardDrive,
-    features: [...SERVICE_FEATURES],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  },
-  {
     name: 'Сетевое оборудование',
     desc: 'Настройка сетевых параметров устройства + цифровой сертификат на год. Оптимизация для игр и стриминга.',
     icon: Router,
@@ -139,22 +161,6 @@ const services = [
     price: 'Обсуждаемая цена',
     status: 'active'
   },
-  {
-    name: 'Помощь в пополнении/покупке',
-    desc: 'Steam, Grok, Spotify, ChatGPT и другие сервисы. Моментальное пополнение и помощь с покупкой.',
-    icon: ShoppingCart,
-    features: ['Steam', 'Grok', 'Spotify', 'ChatGPT'],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  },
-  {
-    name: 'Разработка под заказ',
-    desc: 'Боты, сайты, приложения и скрипты под ваши задачи.',
-    icon: Code,
-    features: ['Боты', 'Сайты', 'Приложения', 'Скрипты'],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  }
 ];
 
 const Services = () => {

@@ -72,6 +72,9 @@ const Profile: React.FC = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showLinkPassword, setShowLinkPassword] = useState(false);
   const [showLinkConfirmPassword, setShowLinkConfirmPassword] = useState(false);
+  const [openEditSection, setOpenEditSection] = useState<'name' | 'email' | 'password' | null>(null);
+  const [nameDraft, setNameDraft] = useState('');
+  const [emailDraft, setEmailDraft] = useState('');
   const telegramButtonRef = useRef<HTMLDivElement>(null);
   const linkInProgressRef = useRef(false);
 
@@ -230,6 +233,34 @@ const Profile: React.FC = () => {
     if (user?.username) return user.username;
     if (realEmail) return accountFlags.email!;
     return 'Пользователь';
+  };
+
+  const toggleEditSection = (section: 'name' | 'email' | 'password') => {
+    setOpenEditSection((current) => {
+      const next = current === section ? null : section;
+      if (next === 'name') {
+        const displayName = getDisplayName();
+        setNameDraft(displayName === 'Пользователь' ? '' : displayName);
+      }
+      if (next === 'email') {
+        setEmailDraft(realEmail ? String(accountFlags.email ?? '') : '');
+      }
+      return next;
+    });
+  };
+
+  const onChangeName = (event: React.FormEvent) => {
+    event.preventDefault();
+    // API смены имени пока нет
+    flashSuccess('Смена имени будет доступна позже');
+    setOpenEditSection(null);
+  };
+
+  const onChangeEmail = (event: React.FormEvent) => {
+    event.preventDefault();
+    // API смены почты пока нет
+    flashSuccess('Смена почты будет доступна позже');
+    setOpenEditSection(null);
   };
 
   const getRegistrationDate = () => {
@@ -414,98 +445,172 @@ const Profile: React.FC = () => {
         </div>
       )}
 
-      {realEmail && (
-        <div className={styles.card}>
-          <h2 className={styles.sectionTitle}>Смена пароля</h2>
-          <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className={styles.form}>
-            <div className={styles.field}>
-              <label>
-                <KeyRound size={14} strokeWidth={1.5} />
-                Текущий пароль
-              </label>
-              <div className={styles.passwordField}>
+      <div className={styles.card}>
+        <div className={styles.editActions}>
+          <button
+            type="button"
+            className={`${styles.editToggle} ${openEditSection === 'name' ? styles.editToggleActive : ''}`}
+            onClick={() => toggleEditSection('name')}
+            aria-expanded={openEditSection === 'name'}
+          >
+            <User size={16} strokeWidth={1.5} />
+            Смена имени
+          </button>
+          {openEditSection === 'name' && (
+            <form onSubmit={onChangeName} className={styles.form}>
+              <div className={styles.field}>
+                <label>
+                  <User size={14} strokeWidth={1.5} />
+                  Новое имя
+                </label>
                 <input
-                  type={showCurrentPassword ? 'text' : 'password'}
-                  {...passwordForm.register('currentPassword')}
-                  disabled={passwordForm.formState.isSubmitting}
-                  placeholder="••••••"
+                  type="text"
+                  value={nameDraft}
+                  onChange={(e) => setNameDraft(e.target.value)}
+                  placeholder="Ваше имя"
+                  autoComplete="name"
                 />
-                <button
-                  type="button"
-                  className={styles.passwordToggle}
-                  onClick={() => setShowCurrentPassword((v) => !v)}
-                  aria-label={showCurrentPassword ? 'Скрыть пароль' : 'Показать пароль'}
-                  tabIndex={-1}
-                >
-                  {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
-              {passwordForm.formState.errors.currentPassword && (
-                <span className={styles.error}>{passwordForm.formState.errors.currentPassword.message}</span>
-              )}
-            </div>
-            <div className={styles.field}>
-              <label>
-                <Lock size={14} strokeWidth={1.5} />
-                Новый пароль
-              </label>
-              <div className={styles.passwordField}>
+              <button type="submit" className={styles.submitButton}>
+                Сохранить имя
+              </button>
+            </form>
+          )}
+
+          <button
+            type="button"
+            className={`${styles.editToggle} ${openEditSection === 'email' ? styles.editToggleActive : ''}`}
+            onClick={() => toggleEditSection('email')}
+            aria-expanded={openEditSection === 'email'}
+          >
+            <Mail size={16} strokeWidth={1.5} />
+            Смена почты
+          </button>
+          {openEditSection === 'email' && (
+            <form onSubmit={onChangeEmail} className={styles.form}>
+              <div className={styles.field}>
+                <label>
+                  <Mail size={14} strokeWidth={1.5} />
+                  Новый email
+                </label>
                 <input
-                  type={showNewPassword ? 'text' : 'password'}
-                  {...passwordForm.register('newPassword')}
-                  disabled={passwordForm.formState.isSubmitting}
-                  placeholder="••••••"
+                  type="email"
+                  value={emailDraft}
+                  onChange={(e) => setEmailDraft(e.target.value)}
+                  placeholder="you@example.com"
+                  autoComplete="email"
                 />
-                <button
-                  type="button"
-                  className={styles.passwordToggle}
-                  onClick={() => setShowNewPassword((v) => !v)}
-                  aria-label={showNewPassword ? 'Скрыть пароль' : 'Показать пароль'}
-                  tabIndex={-1}
-                >
-                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
               </div>
-              {passwordForm.formState.errors.newPassword && (
-                <span className={styles.error}>{passwordForm.formState.errors.newPassword.message}</span>
+              <button type="submit" className={styles.submitButton}>
+                Сохранить почту
+              </button>
+            </form>
+          )}
+
+          {realEmail && (
+            <>
+              <button
+                type="button"
+                className={`${styles.editToggle} ${openEditSection === 'password' ? styles.editToggleActive : ''}`}
+                onClick={() => toggleEditSection('password')}
+                aria-expanded={openEditSection === 'password'}
+              >
+                <KeyRound size={16} strokeWidth={1.5} />
+                Смена пароля
+              </button>
+              {openEditSection === 'password' && (
+                <form onSubmit={passwordForm.handleSubmit(onChangePassword)} className={styles.form}>
+                  <div className={styles.field}>
+                    <label>
+                      <KeyRound size={14} strokeWidth={1.5} />
+                      Текущий пароль
+                    </label>
+                    <div className={styles.passwordField}>
+                      <input
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        {...passwordForm.register('currentPassword')}
+                        disabled={passwordForm.formState.isSubmitting}
+                        placeholder="••••••"
+                      />
+                      <button
+                        type="button"
+                        className={styles.passwordToggle}
+                        onClick={() => setShowCurrentPassword((v) => !v)}
+                        aria-label={showCurrentPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                        tabIndex={-1}
+                      >
+                        {showCurrentPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                    {passwordForm.formState.errors.currentPassword && (
+                      <span className={styles.error}>{passwordForm.formState.errors.currentPassword.message}</span>
+                    )}
+                  </div>
+                  <div className={styles.field}>
+                    <label>
+                      <Lock size={14} strokeWidth={1.5} />
+                      Новый пароль
+                    </label>
+                    <div className={styles.passwordField}>
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        {...passwordForm.register('newPassword')}
+                        disabled={passwordForm.formState.isSubmitting}
+                        placeholder="••••••"
+                      />
+                      <button
+                        type="button"
+                        className={styles.passwordToggle}
+                        onClick={() => setShowNewPassword((v) => !v)}
+                        aria-label={showNewPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                        tabIndex={-1}
+                      >
+                        {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                    {passwordForm.formState.errors.newPassword && (
+                      <span className={styles.error}>{passwordForm.formState.errors.newPassword.message}</span>
+                    )}
+                  </div>
+                  <div className={styles.field}>
+                    <label>
+                      <Lock size={14} strokeWidth={1.5} />
+                      Подтвердите пароль
+                    </label>
+                    <div className={styles.passwordField}>
+                      <input
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        {...passwordForm.register('confirmPassword')}
+                        disabled={passwordForm.formState.isSubmitting}
+                        placeholder="••••••"
+                      />
+                      <button
+                        type="button"
+                        className={styles.passwordToggle}
+                        onClick={() => setShowConfirmPassword((v) => !v)}
+                        aria-label={showConfirmPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                      </button>
+                    </div>
+                    {passwordForm.formState.errors.confirmPassword && (
+                      <span className={styles.error}>{passwordForm.formState.errors.confirmPassword.message}</span>
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    className={styles.submitButton}
+                    disabled={passwordForm.formState.isSubmitting}
+                  >
+                    {passwordForm.formState.isSubmitting ? 'Смена пароля...' : 'Изменить пароль'}
+                  </button>
+                </form>
               )}
-            </div>
-            <div className={styles.field}>
-              <label>
-                <Lock size={14} strokeWidth={1.5} />
-                Подтвердите пароль
-              </label>
-              <div className={styles.passwordField}>
-                <input
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  {...passwordForm.register('confirmPassword')}
-                  disabled={passwordForm.formState.isSubmitting}
-                  placeholder="••••••"
-                />
-                <button
-                  type="button"
-                  className={styles.passwordToggle}
-                  onClick={() => setShowConfirmPassword((v) => !v)}
-                  aria-label={showConfirmPassword ? 'Скрыть пароль' : 'Показать пароль'}
-                  tabIndex={-1}
-                >
-                  {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-              {passwordForm.formState.errors.confirmPassword && (
-                <span className={styles.error}>{passwordForm.formState.errors.confirmPassword.message}</span>
-              )}
-            </div>
-            <button
-              type="submit"
-              className={styles.submitButton}
-              disabled={passwordForm.formState.isSubmitting}
-            >
-              {passwordForm.formState.isSubmitting ? 'Смена пароля...' : 'Изменить пароль'}
-            </button>
-          </form>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 };

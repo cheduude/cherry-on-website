@@ -82,7 +82,7 @@ const Home: React.FC = () => {
         title: 'Разработка под заказ',
         color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
         delay: 0.1,
-        serviceId: 5,
+        serviceId: 1,
         icon: Code,
       },
       {
@@ -90,7 +90,7 @@ const Home: React.FC = () => {
         title: 'Сетевое оборудование',
         color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
         delay: 0.2,
-        serviceId: 3,
+        serviceId: 5,
         icon: Router,
       },
       {
@@ -98,7 +98,7 @@ const Home: React.FC = () => {
         title: 'Инфраструктура под ключ',
         color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
         delay: 0.3,
-        serviceId: 1,
+        serviceId: 4,
         icon: Server,
       },
     ],
