@@ -362,10 +362,8 @@ body.auth-page-isolated .main-content {
   margin-right: auto;
   margin-bottom: 0;
   margin-left: auto;
-  transition-property: height, min-height;
-  transition-duration: 0.3s;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-delay: 0s;
+  /* Без transition высоты: иначе reset раскрывается раньше, чем уезжает Telegram */
+  transition: none;
 }
 
 .auth-layout .card-3d-wrapper {
@@ -1130,7 +1128,7 @@ body.auth-page-isolated .main-content {
   .card-3d-wrap {
     transform-style: preserve-3d !important;
     perspective: 800px !important;
-    transition: height 0.3s ease, min-height 0.3s ease !important;
+    transition: none !important;
     height: var(--auth-card-height) !important;
     min-height: var(--auth-card-height) !important;
     position: relative !important;
@@ -1271,18 +1269,23 @@ body.auth-page-isolated .main-content {
 }
 
 .auth-layout .password-reset__panel {
-  max-height: 0;
-  overflow: hidden;
+  display: grid;
+  grid-template-rows: 0fr;
   opacity: 0;
-  transform: translateY(-6px);
-  transition: max-height 300ms ease, opacity 220ms ease, transform 300ms ease;
+  transition:
+    grid-template-rows 300ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 220ms ease;
 }
 
 .auth-layout .password-reset__panel.is-open {
-  max-height: 320px;
+  grid-template-rows: 1fr;
   opacity: 1;
-  transform: translateY(0);
   margin-bottom: 4px;
+}
+
+.auth-layout .password-reset__panel-inner {
+  overflow: hidden;
+  min-height: 0;
 }
 
 .auth-layout .password-reset__label {
@@ -1313,5 +1316,13 @@ body.auth-page-isolated .main-content {
   .auth-layout .password-reset__toggle,
   .auth-layout .password-reset__panel {
     transition: none;
+  }
+
+  .auth-layout .password-reset__panel {
+    grid-template-rows: 0fr;
+  }
+
+  .auth-layout .password-reset__panel.is-open {
+    grid-template-rows: 1fr;
   }
 }

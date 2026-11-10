@@ -81,15 +81,26 @@ const Auth: React.FC = () => {
       wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
     };
 
+    // На открытии/закрытии reset RO может пропустить кадры — догоняем rAF ~300ms
+    let raf = 0;
+    let running = true;
+    const startedAt = performance.now();
+    const tick = () => {
+      if (!running) return;
+      syncHeight();
+      if (performance.now() - startedAt < 320) {
+        raf = window.requestAnimationFrame(tick);
+      }
+    };
+
     syncHeight();
-    const frame = window.requestAnimationFrame(syncHeight);
-    const afterOpen = window.setTimeout(syncHeight, 320);
+    raf = window.requestAnimationFrame(tick);
     const observer = new ResizeObserver(syncHeight);
     observer.observe(content);
 
     return () => {
-      window.cancelAnimationFrame(frame);
-      window.clearTimeout(afterOpen);
+      running = false;
+      window.cancelAnimationFrame(raf);
       observer.disconnect();
     };
   }, [isLogin, isResetOpen, isAnimating, isMobile, formData.signupPassword]);
@@ -481,6 +492,7 @@ const Auth: React.FC = () => {
     if (isAnimating) return;
     const nextIsLogin = !isLogin;
     setIsLogin(nextIsLogin);
+    if (!nextIsLogin) setIsResetOpen(false);
     setIsAnimating(true);
 
     const nextSearchParams = new URLSearchParams(searchParams);
@@ -528,6 +540,7 @@ const Auth: React.FC = () => {
                       onInputChange={handleInputChange}
                       onSubmit={handleLoginSubmit}
                       isSubmitting={isSubmitting}
+                      isResetOpen={isResetOpen}
                       onResetOpenChange={setIsResetOpen}
                     />
                     <SignupForm
