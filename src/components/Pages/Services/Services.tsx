@@ -26,6 +26,12 @@ import {
   Globe,
   Smartphone,
   Terminal,
+  Network,
+  Gamepad2,
+  MonitorPlay,
+  Music,
+  MessageSquare,
+  Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -77,6 +83,14 @@ const FEATURE_ICONS: Record<string, LucideIcon> = {
   Сайты: Globe,
   Приложения: Smartphone,
   Скрипты: Terminal,
+  'Настройка параметров': Network,
+  'Оптимизация для игр': Gamepad2,
+  'Оптимизация для стриминга': MonitorPlay,
+  Поддержка: Headphones,
+  Steam: Gamepad2,
+  Grok: Sparkles,
+  Spotify: Music,
+  ChatGPT: MessageSquare,
 };
 
 const getFeatureIcon = (feature: string): LucideIcon =>
@@ -116,7 +130,12 @@ const services = [
     name: 'Сетевое оборудование',
     desc: 'Настройка сетевых параметров устройства + цифровой сертификат на год. Оптимизация для игр и стриминга.',
     icon: Router,
-    features: [...SERVICE_FEATURES],
+    features: [
+      'Настройка параметров',
+      'Оптимизация для игр',
+      'Оптимизация для стриминга',
+      'Поддержка',
+    ],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
@@ -124,7 +143,7 @@ const services = [
     name: 'Помощь в пополнении/покупке',
     desc: 'Steam, Grok, Spotify, ChatGPT и другие сервисы. Моментальное пополнение и помощь с покупкой.',
     icon: ShoppingCart,
-    features: [...SERVICE_FEATURES],
+    features: ['Steam', 'Grok', 'Spotify', 'ChatGPT'],
     price: 'Обсуждаемая цена',
     status: 'active'
   },
