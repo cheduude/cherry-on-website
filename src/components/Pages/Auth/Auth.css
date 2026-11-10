@@ -826,16 +826,25 @@ body.auth-page-isolated .main-content {
     transform: none !important;
   }
 
-  .auth-layout .checkbox:not(:checked) ~ .card-3d-wrap .card-back,
-  .checkbox:not(:checked) ~ .card-3d-wrap .card-back {
+  /*
+   * Прячем неактивную грань ТОЛЬКО после flip (.is-flipping снят).
+   * Мгновенный visibility:hidden при старте → мерцание обратной стороны в FF.
+   */
+  .auth-layout .checkbox:not(:checked) ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-back,
+  .checkbox:not(:checked) ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-back {
     visibility: hidden !important;
     pointer-events: none !important;
   }
 
-  .auth-layout .checkbox:checked ~ .card-3d-wrap .card-front,
-  .checkbox:checked ~ .card-3d-wrap .card-front {
+  .auth-layout .checkbox:checked ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-front,
+  .checkbox:checked ~ .card-3d-wrap .card-3d-wrapper:not(.is-flipping) .card-front {
     visibility: hidden !important;
     pointer-events: none !important;
+  }
+
+  .auth-layout .card-3d-wrapper.is-flipping .card-front,
+  .auth-layout .card-3d-wrapper.is-flipping .card-back {
+    visibility: visible !important;
   }
 }
 

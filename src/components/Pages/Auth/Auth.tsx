@@ -518,11 +518,9 @@ const Auth: React.FC = () => {
     setSearchParams(nextSearchParams, { replace: true });
 
     if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
-    animationTimeoutRef.current = window.setTimeout(
-      () => setIsAnimating(false),
-      isMobile ? 300 : 600,
-    );
-  }, [isAnimating, isLogin, isMobile, searchParams, setSearchParams]);
+    // Совпадает с CSS transition 0.3s (+ небольшой запас); 600ms давало ощутимую задержку
+    animationTimeoutRef.current = window.setTimeout(() => setIsAnimating(false), 320);
+  }, [isAnimating, isLogin, searchParams, setSearchParams]);
 
   if (isAuthenticated) return null;
 
