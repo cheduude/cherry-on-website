@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import styles from './Dashboard.module.css';
 import api from '../../../lib/api';
+import { remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
 import { useAuth } from '../../../hooks/useAuth';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Wifi, Smartphone, Calendar, AlertCircle } from 'lucide-react';
@@ -50,9 +51,8 @@ const Dashboard: React.FC = () => {
       
       try {
         // Получаем данные VPN подписки
-        if (user?.username) {
-          // Формируем email для Remna в формате username@cherryon.art
-          const remnaEmail = `${user.username}@cherryon.art`;
+        const remnaEmail = user ? remnaLookupEmail(user) : null;
+        if (remnaEmail) {
           console.log('📡 Fetching VPN data for email:', remnaEmail);
           
           const { data } = await api.get<VpnResponse>(`/api/remna/users/by-email/${encodeURIComponent(remnaEmail)}`);
@@ -64,7 +64,7 @@ const Dashboard: React.FC = () => {
             console.warn('No VPN user found for email:', remnaEmail);
           }
         } else {
-          console.warn('No username available, using mock data');
+          console.warn('No Telegram id available, using mock data');
         }
         
         // TODO: Получение транзакций — нужен эндпоинт
@@ -80,7 +80,7 @@ const Dashboard: React.FC = () => {
     };
     
     fetchData();
-  }, [user?.username]);
+  }, [user?.tgId]);
 
   if (loading) return <div className={styles.loading}>Загрузка...</div>;
   if (error) return <div className={styles.error}>{error}</div>;

@@ -52,7 +52,7 @@ const Subscription: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user?.email, user?.username]);
+  }, [user?.tgId]);
 
   const copyConfigLink = () => {
     if (!configLink) return;

@@ -1,5 +1,5 @@
 import api from './api';
-import { hasRealEmail, hasTelegramLinked } from './accountType';
+import { hasTelegramLinked } from './accountType';
 
 export type RemnaUser = {
   expiry_time?: { seconds?: number };
@@ -17,11 +17,12 @@ type CabinetUserLike = {
   username?: string | null;
 };
 
-/** Remna отдаёт подписку по адресу {username}@cherryon.art. */
+/** Remna отдаёт подписку по адресу {telegramId}@cherryon.art. */
 export function remnaLookupEmail(user: CabinetUserLike): string | null {
-  const username = user.username?.trim();
-  if (username) return `${username}@cherryon.art`;
-  if (hasRealEmail(user.email)) return user.email!.trim();
+  const tgId = user.tgId;
+  if (typeof tgId === 'number' && Number.isFinite(tgId) && tgId > 0) {
+    return `${tgId}@cherryon.art`;
+  }
   return null;
 }
 
