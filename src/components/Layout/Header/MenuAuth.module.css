@@ -54,7 +54,7 @@
   width: 18px;
   height: 18px;
   color: var(--color-text);
-  transition: color 0.2s ease, transform 0.2s ease;
+  transition: color 0.2s ease;
   flex-shrink: 0;
 }
 

@@ -114,7 +114,6 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  transition: transform 0.2s ease;
 }
 
 .navLink:hover .navIcon {
@@ -290,7 +289,6 @@
   justify-content: center;
   width: 24px;
   height: 24px;
-  transition: transform 0.2s ease;
 }
 
 .mobileNavLink:hover .mobileNavIcon {

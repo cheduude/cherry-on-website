@@ -469,10 +469,6 @@
 .closeIcon {
   width: 18px;
   height: 18px;
-  transition-property: transform;
-  transition-duration: 0.3s;
-  transition-timing-function: ease;
-  transition-delay: 0s;
 }
 
 .close:hover .closeIcon {

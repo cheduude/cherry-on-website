@@ -173,10 +173,19 @@ body,
   }
 }
 
+/* Пока страница едет, иконки — отдельный слой: обводка не перерисовывается каждый кадр. */
+.page-transition.is-entering :is(svg, .uil) {
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-transition,
   .page-loader,
   .page-loader__spinner {
     animation: none;
+  }
+
+  .page-transition.is-entering :is(svg, .uil) {
+    will-change: auto;
   }
 }

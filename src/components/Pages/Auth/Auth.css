@@ -553,7 +553,7 @@ body.auth-page-isolated .main-content {
   line-height: 48px;
   text-align: left;
   color: rgb(255, 255, 255);
-  transition-property: all;
+  transition-property: color, text-shadow;
   transition-duration: 50ms;
   transition-timing-function: linear;
   transition-delay: 0s;
