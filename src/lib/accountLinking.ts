@@ -7,17 +7,7 @@
  * UserResponseDTO уже содержит `tg_id` (GET /api/users/{uuid}).
  */
 import api from './api';
-
-/** Payload Telegram Login Widget (как у /auth/telegram). */
-export type TelegramAuthPayload = {
-  id: number;
-  first_name?: string;
-  last_name?: string;
-  username?: string;
-  photo_url?: string;
-  auth_date: number | string;
-  hash: string;
-};
+import { telegramAuthBody, type TelegramUserData } from '../components/Pages/Auth/authSession';
 
 export type UserApiDto = {
   user_uuid?: string;
@@ -37,18 +27,8 @@ export type UserApiDto = {
  * Ожидаемый путь: POST /api/auth/telegram/link
  * Authorization: Bearer <jwt>
  */
-export async function linkTelegramAccount(payload: TelegramAuthPayload): Promise<UserApiDto | void> {
-  const body: Record<string, string | number> = {
-    id: payload.id,
-    auth_date: typeof payload.auth_date === 'number' ? payload.auth_date : Number(payload.auth_date),
-    hash: payload.hash,
-  };
-  if (payload.first_name) body.first_name = payload.first_name;
-  if (payload.last_name) body.last_name = payload.last_name;
-  if (payload.username) body.username = payload.username;
-  if (payload.photo_url) body.photo_url = payload.photo_url;
-
-  const { data } = await api.post('/auth/telegram/link', body);
+export async function linkTelegramAccount(payload: TelegramUserData): Promise<UserApiDto | void> {
+  const { data } = await api.post('/auth/telegram/link', telegramAuthBody(payload));
   return data?.user ?? data;
 }
 
