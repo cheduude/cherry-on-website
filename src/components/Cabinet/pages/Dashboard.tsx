@@ -1,8 +1,7 @@
 // src/components/Cabinet/pages/Dashboard.tsx
 import React, { useEffect, useState } from 'react';
 import styles from './Dashboard.module.css';
-import api from '../../../lib/api';
-import { remnaByEmailPath, remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
+import { fetchVpnUser, remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
 import { useAuth } from '../../../hooks/useAuth';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Wifi, Smartphone, Calendar, AlertCircle } from 'lucide-react';
@@ -19,10 +18,6 @@ interface VpnUser {
   tgid: string;
   username: string;
   uuid: string;
-}
-
-interface VpnResponse {
-  users: VpnUser[];
 }
 
 interface Transaction {
@@ -55,11 +50,11 @@ const Dashboard: React.FC = () => {
         if (remnaEmail) {
           console.log('📡 Fetching VPN data for email:', remnaEmail);
           
-          const { data } = await api.get<VpnResponse>(remnaByEmailPath(remnaEmail));
-          console.log('📥 VPN API response:', data);
+          const vpnUser = await fetchVpnUser<VpnUser>(remnaEmail);
+          console.log('📥 VPN API response:', vpnUser);
           
-          if (data?.users && data.users.length > 0) {
-            setVpnData(data.users[0]);
+          if (vpnUser) {
+            setVpnData(vpnUser);
           } else {
             console.warn('No VPN user found for email:', remnaEmail);
           }

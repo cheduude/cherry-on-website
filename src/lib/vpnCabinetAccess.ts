@@ -1,14 +1,11 @@
-import api from './api';
+import api, { restoreSession } from './api';
+import { getAccessToken } from './accessToken';
 import { hasTelegramLinked } from './accountType';
 
 export type RemnaUser = {
   expiry_time?: { seconds?: number };
   /** Ссылка подписки из Remna (swagger: GET /remna/users/by-email/{email}). */
   sub_url?: string;
-};
-
-export type RemnaResponse = {
-  users?: RemnaUser[];
 };
 
 type CabinetUserLike = {
@@ -42,9 +39,22 @@ export function hasActiveVpnSubscription(users: RemnaUser[] | undefined): boolea
   });
 }
 
+/** Access JWT для Remna. Swagger: заголовок Authorization обязателен вместе с email. */
+async function remnaAccessToken(): Promise<string> {
+  const current = getAccessToken();
+  if (current) return current;
+  await restoreSession();
+  const restored = getAccessToken();
+  if (!restored) throw new Error('Нет токена авторизации');
+  return restored;
+}
+
 /** Пользователь Remna по email. Пустой список — подписки нет. */
-export async function fetchVpnUser(email: string): Promise<RemnaUser | null> {
-  const { data } = await api.get<RemnaResponse>(remnaByEmailPath(email));
+export async function fetchVpnUser<T extends RemnaUser = RemnaUser>(email: string): Promise<T | null> {
+  const token = await remnaAccessToken();
+  const { data } = await api.get<{ users?: T[] }>(remnaByEmailPath(email), {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   return data?.users?.[0] ?? null;
 }
 
