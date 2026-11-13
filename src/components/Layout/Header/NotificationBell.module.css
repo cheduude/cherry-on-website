@@ -139,22 +139,36 @@
 }
 
 /* Адаптация для мобильных */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 520px) {
   .dropdown {
     position: fixed;
-    top: 56px;
-    right: 16px;
-    left: 16px;
-    width: auto;
+    top: max(56px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    left: auto;
+    width: min(420px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     max-width: none;
+    max-height: calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     transform-origin: top right;
+    display: flex;
+    flex-direction: column;
   }
-  
+
+  .header {
+    flex-shrink: 0;
+  }
+
+  .list {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 768px) {
   .bellButton {
     width: 44px;
     height: 44px;
   }
-  
+
   .bellIcon {
     width: 22px;
     height: 22px;
@@ -192,8 +206,9 @@
 }
 
 .list {
-  max-height: 400px;
+  max-height: min(400px, calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .empty {
@@ -294,15 +309,20 @@
 .notificationHeader {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   margin-bottom: 4px;
+  min-width: 0;
 }
 
 .notificationTitle {
+  flex: 1 1 8em;
+  min-width: 0;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
 .notificationTime {
@@ -316,6 +336,7 @@
   color: var(--color-text-muted);
   margin: 0;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .removeButton {
