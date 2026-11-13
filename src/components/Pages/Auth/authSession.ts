@@ -19,12 +19,52 @@ const TELEGRAM_ORIGINS = [
   'https://web.telegram.org',
 ];
 
-export const isTelegramUserData = (value: unknown): value is TelegramUserData => {
-  if (typeof value !== 'object' || value === null) return false;
-  const user = value as Record<string, unknown>;
-  return typeof user.id === 'number' && typeof user.first_name === 'string' &&
-    typeof user.auth_date === 'number' && typeof user.hash === 'string';
+const asFiniteNumber = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))) {
+    return Number(value);
+  }
+  return null;
 };
+
+const asOptionalString = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.length > 0 ? value : undefined;
+
+/** Принимает payload виджета: числа и строки, snake_case и camelCase. */
+export const normalizeTelegramUser = (value: unknown): TelegramUserData | null => {
+  if (typeof value !== 'object' || value === null) return null;
+  const user = value as Record<string, unknown>;
+  const id = asFiniteNumber(user.id);
+  const authDate = asFiniteNumber(user.auth_date ?? user.authDate);
+  const hash = asOptionalString(user.hash);
+  if (id === null || authDate === null || !hash) return null;
+  return {
+    id,
+    first_name: asOptionalString(user.first_name ?? user.firstName) ?? '',
+    last_name: asOptionalString(user.last_name ?? user.lastName),
+    username: asOptionalString(user.username),
+    photo_url: asOptionalString(user.photo_url ?? user.photoURL),
+    auth_date: authDate,
+    hash,
+  };
+};
+
+export const isTelegramUserData = (value: unknown): value is TelegramUserData =>
+  normalizeTelegramUser(value) !== null;
+
+/** Тело POST /auth/telegram: snake_case виджета и camelCase из swagger (authDate — строка). */
+export const telegramAuthBody = (user: TelegramUserData): Record<string, unknown> => ({
+  id: user.id,
+  hash: user.hash,
+  username: user.username,
+  first_name: user.first_name,
+  firstName: user.first_name,
+  last_name: user.last_name,
+  photo_url: user.photo_url,
+  photoURL: user.photo_url,
+  auth_date: user.auth_date,
+  authDate: String(user.auth_date),
+});
 
 export const isFreshTelegramPayload = (user: TelegramUserData): boolean => {
   const authAgeSec = Math.floor(Date.now() / 1000) - user.auth_date;
@@ -46,7 +86,33 @@ export const readTelegramMessage = (event: MessageEvent<unknown>): TelegramUserD
     const message = payload as Record<string, unknown>;
     if (message.event === 'auth_result') payload = message.result;
   }
-  return isTelegramUserData(payload) ? payload : null;
+  return normalizeTelegramUser(payload);
+};
+
+const decodeTelegramResult = (encoded: string): TelegramUserData | null => {
+  try {
+    const normalized = decodeURIComponent(encoded).replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
+    const bytes = Uint8Array.from(atob(padded), (char) => char.charCodeAt(0));
+    return normalizeTelegramUser(JSON.parse(new TextDecoder().decode(bytes)));
+  } catch {
+    return null;
+  }
+};
+
+/** Запасной канал: oauth.telegram.org кладёт результат в #tgAuthResult, если opener недоступен. */
+export const readTelegramLocationResult = (): TelegramUserData | null => {
+  const hash = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  const encoded = new URLSearchParams(hash).get('tgAuthResult');
+  return encoded ? decodeTelegramResult(encoded) : null;
+};
+
+export const clearTelegramLocationResult = (): void => {
+  const url = new URL(window.location.href);
+  url.hash = '';
+  window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}`);
 };
 
 const readToken = (data: Record<string, unknown>): string | null => {

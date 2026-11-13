@@ -8,12 +8,15 @@ import api from '../../../lib/api';
 import MobileAuth from './MobileAuth';
 import { openTelegramLogin } from './telegramLogin';
 import {
+  clearTelegramLocationResult,
   establishSession,
   isFreshTelegramPayload,
-  isTelegramUserData,
   loginErrorMessage,
+  normalizeTelegramUser,
+  readTelegramLocationResult,
   readTelegramMessage,
   signupErrorMessage,
+  telegramAuthBody,
   telegramErrorMessage,
   userFromCredentials,
   userFromTelegram,
@@ -185,29 +188,19 @@ const Auth: React.FC = () => {
     }
   };
 
-  const handleTelegramAuth = useCallback(async (userData: TelegramUserData) => {
-    if (
-      !isTelegramUserData(userData) ||
-      !isFreshTelegramPayload(userData) ||
-      telegramRequestInProgressRef.current
-    ) {
+  const handleTelegramAuth = useCallback(async (rawUser: unknown) => {
+    const userData = normalizeTelegramUser(rawUser);
+    if (!userData || !isFreshTelegramPayload(userData)) {
       showError('Ошибка авторизации', 'Не получены данные от Telegram');
       return;
     }
+    if (telegramRequestInProgressRef.current) return;
 
     telegramRequestInProgressRef.current = true;
     setIsSubmitting(true);
 
     try {
-      const { data } = await api.post('/auth/telegram', {
-        id: userData.id,
-        first_name: userData.first_name,
-        last_name: userData.last_name,
-        username: userData.username,
-        photo_url: userData.photo_url,
-        auth_date: userData.auth_date,
-        hash: userData.hash,
-      });
+      const { data } = await api.post('/auth/telegram', telegramAuthBody(userData));
       await establishSession(data);
       await login(userFromTelegram(data, userData));
       showSuccess('Успешный вход', 'Вы вошли через Telegram');
@@ -230,6 +223,19 @@ const Auth: React.FC = () => {
 
     window.onTelegramAuth = telegramCallback;
     window.addEventListener('message', handleTelegramMessage);
+
+    const fromLocation = readTelegramLocationResult();
+    if (fromLocation) {
+      clearTelegramLocationResult();
+      const opener = window.opener as (Window & { onTelegramAuth?: (user: TelegramUserData) => void }) | null;
+      if (opener && !opener.closed && opener.onTelegramAuth) {
+        opener.onTelegramAuth(fromLocation);
+        window.close();
+      } else {
+        void handleTelegramAuth(fromLocation);
+      }
+    }
+
     return () => {
       window.removeEventListener('message', handleTelegramMessage);
       if (window.onTelegramAuth === telegramCallback) delete window.onTelegramAuth;
