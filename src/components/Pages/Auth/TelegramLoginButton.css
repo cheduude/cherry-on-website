@@ -24,6 +24,10 @@
   outline-offset: 3px;
 }
 
+[data-theme="light"] .telegram-login-button:focus-visible {
+  outline-color: #1971c2;
+}
+
 .telegram-login-button:disabled {
   opacity: 0.6;
   cursor: default;

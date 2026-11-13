@@ -294,3 +294,68 @@
     transition: none;
   }
 }
+
+[data-theme="light"] .auth-layout .mauth {
+  background:
+    radial-gradient(ellipse 120% 42% at 50% 0%, rgba(25, 113, 194, 0.16) 0%, rgba(25, 113, 194, 0) 58%),
+    transparent;
+}
+
+[data-theme="light"] .mauth-mode {
+  color: rgba(26, 26, 26, 0.55);
+}
+
+[data-theme="light"] .mauth-mode.is-active {
+  color: #1a1a1a;
+}
+
+[data-theme="light"] .mauth-logo-link:focus-visible,
+[data-theme="light"] .mauth-mode:focus-visible,
+[data-theme="light"] .mauth-pill:focus-visible,
+[data-theme="light"] .mauth-quiet:focus-visible,
+[data-theme="light"] .mauth-eye:focus-visible {
+  outline-color: #1971c2;
+}
+
+[data-theme="light"] .mauth-bar {
+  background: #1971c2;
+}
+
+[data-theme="light"] .mauth-field > span,
+[data-theme="light"] .mauth-reset-label {
+  color: #1971c2;
+}
+
+[data-theme="light"] .mauth-field input {
+  border-bottom-color: rgba(26, 26, 26, 0.28);
+  background-image: linear-gradient(#1971c2, #1971c2);
+  color: #1a1a1a;
+  caret-color: #1a1a1a;
+}
+
+[data-theme="light"] .mauth-field input:-webkit-autofill,
+[data-theme="light"] .mauth-field input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #1a1a1a;
+  box-shadow: 0 0 0 1000px #f4f5f7 inset;
+  transition: background-color 9999s ease-out;
+}
+
+[data-theme="light"] .mauth-eye,
+[data-theme="light"] .mauth-quiet,
+[data-theme="light"] .mauth-notice {
+  color: rgba(26, 26, 26, 0.72);
+}
+
+[data-theme="light"] .mauth-pill {
+  background: #1a1a1a;
+  color: #f4f6f8;
+}
+
+[data-theme="light"] .mauth-or {
+  color: rgba(26, 26, 26, 0.55);
+}
+
+[data-theme="light"] .mauth-or::before,
+[data-theme="light"] .mauth-or::after {
+  background: rgba(26, 26, 26, 0.16);
+}
