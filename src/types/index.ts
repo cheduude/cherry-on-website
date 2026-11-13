@@ -14,7 +14,7 @@ export interface User {
   avatar?: string;
   token?: string;
 
-  /** Telegram user id с бэка (UserResponseDTO.tg_id). 0/null — не привязан. */
+  /** Telegram id с бэка (поле tgid / tg_id). Ящик подписки: {tgId}@cherryon.art. 0/null — не привязан. */
   tgId?: number | null;
 }
 

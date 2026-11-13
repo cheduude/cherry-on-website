@@ -15,6 +15,7 @@ export type UserApiDto = {
   first_name?: string;
   username?: string;
   photo_url?: string;
+  tgid?: string | number;
   tg_id?: number;
   roles?: string[];
   active?: boolean;

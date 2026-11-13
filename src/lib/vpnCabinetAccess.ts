@@ -17,13 +17,20 @@ type CabinetUserLike = {
   username?: string | null;
 };
 
-/** Remna отдаёт подписку по адресу {telegramId}@cherryon.art. */
+/**
+ * Ящик подписки, который ждёт бэк: {tgid}@cherryon.art.
+ * @ в пути не кодируем: %40 бэк не считает этим адресом и отвечает 404.
+ */
 export function remnaLookupEmail(user: CabinetUserLike): string | null {
   const tgId = user.tgId;
   if (typeof tgId === 'number' && Number.isFinite(tgId) && tgId > 0) {
-    return `${tgId}@cherryon.art`;
+    return `${Math.trunc(tgId)}@cherryon.art`;
   }
   return null;
+}
+
+export function remnaByEmailPath(email: string): string {
+  return `/api/remna/users/by-email/${email}`;
 }
 
 export function hasActiveVpnSubscription(users: RemnaUser[] | undefined): boolean {
@@ -37,9 +44,7 @@ export function hasActiveVpnSubscription(users: RemnaUser[] | undefined): boolea
 
 /** Пользователь Remna по email. Пустой список — подписки нет. */
 export async function fetchVpnUser(email: string): Promise<RemnaUser | null> {
-  const { data } = await api.get<RemnaResponse>(
-    `/api/remna/users/by-email/${encodeURIComponent(email)}`,
-  );
+  const { data } = await api.get<RemnaResponse>(remnaByEmailPath(email));
   return data?.users?.[0] ?? null;
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from './useAuth';
-import { hasTelegramLinked } from '../lib/accountType';
+import { hasTelegramLinked, readTelegramId } from '../lib/accountType';
 import { canSeeVpnProductContent } from '../lib/vpnProductAccess';
 
 /**
@@ -33,8 +33,7 @@ export function useVpnProductAccess() {
       if (!hasTelegramLinked(user) && userId && fetchUserDetails) {
         try {
           const details = await fetchUserDetails(userId);
-          const raw = details?.tg_id ?? details?.tgId;
-          const tgId = typeof raw === 'number' && raw > 0 ? raw : null;
+          const tgId = readTelegramId(details?.tgid, details?.tg_id, details?.tgId);
           if (tgId) {
             account = { ...user, tgId };
           }

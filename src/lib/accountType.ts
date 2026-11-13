@@ -7,6 +7,18 @@ export type AccountFlags = {
   username?: string | null;
 };
 
+/** id из ответа API: поле Remna `tgid`, либо `tg_id` / `tgId`. */
+export const readTelegramId = (...candidates: unknown[]): number | null => {
+  for (const raw of candidates) {
+    if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.trunc(raw);
+    if (typeof raw === 'string' && /^[1-9]\d*$/.test(raw.trim())) {
+      const value = Number(raw.trim());
+      if (Number.isSafeInteger(value) && value > 0) return value;
+    }
+  }
+  return null;
+};
+
 /** Telegram привязан: явный tg_id с API (не эвристики по username/id). */
 export const hasTelegramLinked = (account?: AccountFlags | null): boolean => {
   const tgId = account?.tgId;

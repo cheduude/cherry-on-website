@@ -20,6 +20,7 @@ import {
   hasTelegramLinked,
   needsEmailPasswordLink,
   needsTelegramLink,
+  readTelegramId,
 } from '../../../lib/accountType';
 import { useNotifications } from '../../../contexts/NotificationContext';
 import {
@@ -84,7 +85,7 @@ const Profile: React.FC = () => {
   });
 
   const accountFlags = {
-    tgId: (userDetails?.tg_id as number | undefined) ?? user?.tgId ?? null,
+    tgId: readTelegramId(userDetails?.tgid, userDetails?.tg_id, userDetails?.tgId) ?? user?.tgId ?? null,
     email: (userDetails?.email as string | undefined) ?? user?.email,
     username: (userDetails?.username as string | undefined) ?? user?.username,
   };

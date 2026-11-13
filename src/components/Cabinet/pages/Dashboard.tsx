@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import styles from './Dashboard.module.css';
 import api from '../../../lib/api';
-import { remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
+import { remnaByEmailPath, remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
 import { useAuth } from '../../../hooks/useAuth';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Wifi, Smartphone, Calendar, AlertCircle } from 'lucide-react';
@@ -55,7 +55,7 @@ const Dashboard: React.FC = () => {
         if (remnaEmail) {
           console.log('📡 Fetching VPN data for email:', remnaEmail);
           
-          const { data } = await api.get<VpnResponse>(`/api/remna/users/by-email/${encodeURIComponent(remnaEmail)}`);
+          const { data } = await api.get<VpnResponse>(remnaByEmailPath(remnaEmail));
           console.log('📥 VPN API response:', data);
           
           if (data?.users && data.users.length > 0) {
