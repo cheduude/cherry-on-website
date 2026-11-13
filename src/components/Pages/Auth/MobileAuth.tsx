@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { TelegramLogo } from '@phosphor-icons/react';
 import CherryLogo from '../../CherryLogo/CherryLogo';
@@ -127,6 +127,13 @@ const MobileAuth = ({
     };
   }, [isLogin]);
 
+  useEffect(() => {
+    if (!isLogin) {
+      setIsResetOpen(false);
+      setResetNotice(false);
+    }
+  }, [isLogin]);
+
   const openReset = () => {
     setIsResetOpen((open) => !open);
     setResetNotice(false);
@@ -230,43 +237,52 @@ const MobileAuth = ({
             <button type="submit" className="mauth-pill" disabled={isSubmitting}>
               {isSubmitting ? 'Подождите...' : 'Войти'}
             </button>
-            <button
-              type="button"
-              className="mauth-quiet"
-              aria-expanded={isResetOpen}
-              onClick={openReset}
-            >
-              Забыли пароль?
-            </button>
           </form>
-            {isResetOpen ? (
-              <div className="mauth-reset">
-                <p className="mauth-reset-label">Укажите email, который вы использовали при регистрации</p>
-                <label className="mauth-field">
-                  <span>Email</span>
+            <div className="mauth-reset-block">
+              <button
+                type="button"
+                className="mauth-quiet"
+                aria-expanded={isResetOpen}
+                onClick={openReset}
+              >
+                Забыли пароль?
+              </button>
+              <div
+                className={`mauth-reset${isResetOpen ? ' is-open' : ''}`}
+                inert={!isResetOpen ? true : undefined}
+                aria-hidden={!isResetOpen}
+              >
+                <div className="mauth-reset-inner">
+                  <div className="mauth-reset-content">
+                  <p className="mauth-reset-label">Укажите email, который вы использовали при регистрации</p>
+                  <label className="mauth-field">
+                    <span>Email</span>
                     <input
                       ref={resetInputRef}
                       type="email"
                       autoComplete="email"
                       pattern={VALIDATION_RULES.EMAIL_REGEX.source}
-                    value={resetEmail}
-                    onChange={(event) => {
-                      setResetEmail(event.target.value);
-                      setResetNotice(false);
-                    }}
-                    required
-                  />
-                </label>
-                <button type="button" className="mauth-pill" onClick={submitReset}>
-                  Отправить ссылку
-                </button>
-                {resetNotice ? (
-                  <p className="mauth-notice" role="status">
-                    Форма готова, но отправка письма пока не подключена.
-                  </p>
-                ) : null}
+                      value={resetEmail}
+                      onChange={(event) => {
+                        setResetEmail(event.target.value);
+                        setResetNotice(false);
+                      }}
+                      disabled={!isResetOpen}
+                      required
+                    />
+                  </label>
+                  <button type="button" className="mauth-pill" onClick={submitReset}>
+                    Отправить ссылку
+                  </button>
+                  {resetNotice ? (
+                    <p className="mauth-notice" role="status">
+                      Форма готова, но отправка письма пока не подключена.
+                    </p>
+                  ) : null}
+                  </div>
+                </div>
               </div>
-            ) : null}
+            </div>
           </div>
 
           <form

@@ -1,14 +1,10 @@
 // src/components/Auth/Auth.tsx
-import React, { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { useNotifications } from '../../../contexts/NotificationContext';
 import { VALIDATION_RULES, VALIDATION_MESSAGES } from '../../../constants/validation';
-import LoginForm from './Log';
-import SignupForm from './Reg';
-import TelegramWidgetPortal from './TelegramWidgetPortal';
 import api from '../../../lib/api';
-import { useDeviceDetect } from '../../../hooks/useDeviceDetect';
 import MobileAuth from './MobileAuth';
 import { openTelegramLogin } from './telegramLogin';
 import {
@@ -39,14 +35,9 @@ const Auth: React.FC = () => {
   const { showError, showSuccess } = useNotifications();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
-  const { isMobile } = useDeviceDetect();
-  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const navigate = useNavigate();
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
-  const telegramButtonRef = useRef<HTMLDivElement>(null);
-  const cardWrapRef = useRef<HTMLDivElement>(null);
-  const [isResetOpen, setIsResetOpen] = useState(false);
 
   const [formData, setFormData] = useState({
     loginEmail: '',
@@ -63,68 +54,8 @@ const Auth: React.FC = () => {
     }
   }, [isAuthenticated, navigate]);
 
-  // Высота 3D-карточки = max(login, signup) через offsetHeight.
-  // Иначе при flip wrap сжимается/растёт → Telegram и тоггл прыгают по вертикали.
-  // getBoundingClientRect при rotateY раздувает высоту — не используем.
-  useLayoutEffect(() => {
-    const wrap = cardWrapRef.current;
-    if (!wrap) return;
-
-    const frontContent = wrap.querySelector('.card-front .center-wrap') as HTMLElement | null;
-    const backContent = wrap.querySelector('.card-back .center-wrap') as HTMLElement | null;
-    if (!frontContent || !backContent) return;
-
-    const syncHeight = () => {
-      const nextHeight = Math.max(frontContent.offsetHeight, backContent.offsetHeight);
-      if (nextHeight <= 0) return;
-      wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
-    };
-
-    syncHeight();
-    const observer = new ResizeObserver(syncHeight);
-    observer.observe(frontContent);
-    observer.observe(backContent);
-
-    return () => observer.disconnect();
-  }, [isMobile, isNarrow]);
-
-  // Пока анимируется reset — догоняем max(front, back) каждый кадр
-  useLayoutEffect(() => {
-    const wrap = cardWrapRef.current;
-    if (!wrap || !isLogin) return;
-
-    const frontContent = wrap.querySelector('.card-front .center-wrap') as HTMLElement | null;
-    const backContent = wrap.querySelector('.card-back .center-wrap') as HTMLElement | null;
-    if (!frontContent || !backContent) return;
-
-    let raf = 0;
-    let running = true;
-    const startedAt = performance.now();
-    const tick = () => {
-      if (!running) return;
-      const nextHeight = Math.max(frontContent.offsetHeight, backContent.offsetHeight);
-      if (nextHeight > 0) {
-        wrap.style.setProperty('--auth-card-height', `${nextHeight}px`);
-      }
-      if (performance.now() - startedAt < 320) {
-        raf = window.requestAnimationFrame(tick);
-      }
-    };
-    raf = window.requestAnimationFrame(tick);
-
-    return () => {
-      running = false;
-      window.cancelAnimationFrame(raf);
-    };
-  }, [isResetOpen, isLogin]);
-
   useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-    const sync = () => setIsNarrow(media.matches);
-    sync();
-    media.addEventListener('change', sync);
     return () => {
-      media.removeEventListener('change', sync);
       if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
     };
   }, []);
@@ -309,7 +240,6 @@ const Auth: React.FC = () => {
     if (isAnimating) return;
     const nextIsLogin = !isLogin;
     setIsLogin(nextIsLogin);
-    if (!nextIsLogin) setIsResetOpen(false);
     setIsAnimating(true);
 
     const nextSearchParams = new URLSearchParams(searchParams);
@@ -319,11 +249,8 @@ const Auth: React.FC = () => {
     setSearchParams(nextSearchParams, { replace: true });
 
     if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
-    animationTimeoutRef.current = window.setTimeout(
-      () => setIsAnimating(false),
-      isNarrow ? 320 : isMobile ? 300 : 600,
-    );
-  }, [isAnimating, isLogin, isMobile, isNarrow, searchParams, setSearchParams]);
+    animationTimeoutRef.current = window.setTimeout(() => setIsAnimating(false), 320);
+  }, [isAnimating, isLogin, searchParams, setSearchParams]);
 
   const handleTelegramButton = () => {
     if (isSubmitting) return;
@@ -337,92 +264,17 @@ const Auth: React.FC = () => {
 
   if (isAuthenticated) return null;
 
-  if (isNarrow) {
-    return (
-      <MobileAuth
-        isLogin={isLogin}
-        isSubmitting={isSubmitting}
-        formData={formData}
-        onInputChange={handleInputChange}
-        onToggle={handleFormToggle}
-        onLogin={handleLoginSubmit}
-        onSignup={handleSignupSubmit}
-        onTelegram={handleTelegramButton}
-      />
-    );
-  }
-
   return (
-    <div className={`auth-container ${isMobile ? 'auth-mobile-view' : ''}`}>
-      <div className="section">
-        <div className="container">
-          <div className="row full-height justify-content-center">
-            <div className="col-12 text-center align-self-center py-5">
-              <div className="auth-section pb-5 pt-5 pt-sm-2 text-center">
-                <h6 className="mb-0 pb-3 auth-mode-labels auth-text-outside">
-                  <span>Вход</span>
-                  <span>Регистрация</span>
-                </h6>
-                <input
-                  className={`checkbox ${isAnimating ? 'animate-on-load' : ''} ${isMobile ? 'mobile-checkbox' : ''}`}
-                  type="checkbox"
-                  id="reg-log"
-                  name="reg-log"
-                  checked={!isLogin}
-                  onChange={handleFormToggle}
-                  aria-label={isLogin ? 'Показать регистрацию' : 'Показать вход'}
-                />
-                <label htmlFor="reg-log">
-                  <span className="visually-hidden">
-                    {isLogin ? 'Показать регистрацию' : 'Показать вход'}
-                  </span>
-                </label>
-                <div
-                  ref={cardWrapRef}
-                  className={`card-3d-wrap mx-auto ${isMobile ? 'mobile-card-3d' : ''}${isResetOpen ? ' is-reset-open' : ''}`}
-                >
-                  <div className={`card-3d-wrapper ${isMobile ? 'mobile-card-wrapper' : ''}`}>
-                    <LoginForm
-                      formData={formData}
-                      onInputChange={handleInputChange}
-                      onSubmit={handleLoginSubmit}
-                      isSubmitting={isSubmitting}
-                      isResetOpen={isResetOpen}
-                      onResetOpenChange={setIsResetOpen}
-                      inactive={!isLogin}
-                    />
-                    <SignupForm
-                      formData={formData}
-                      onInputChange={handleInputChange}
-                      onSubmit={handleSignupSubmit}
-                      isSubmitting={isSubmitting}
-                      inactive={isLogin}
-                    />
-                  </div>
-                </div>
-
-                <div className="telegram-auth-outside">
-                  <div className="telegram-auth-container">
-                    <p className="telegram-text">Быстрый вход через Telegram</p>
-                    <div
-                      ref={telegramButtonRef}
-                      className="telegram-widget-placeholder"
-                      aria-busy={isSubmitting}
-                    />
-                    <TelegramWidgetPortal
-                      buttonRef={telegramButtonRef}
-                      isVisible
-                      placement="inline"
-                      userpic={false}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <MobileAuth
+      isLogin={isLogin}
+      isSubmitting={isSubmitting}
+      formData={formData}
+      onInputChange={handleInputChange}
+      onToggle={handleFormToggle}
+      onLogin={handleLoginSubmit}
+      onSignup={handleSignupSubmit}
+      onTelegram={handleTelegramButton}
+    />
   );
 };
 
