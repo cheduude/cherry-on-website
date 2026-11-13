@@ -731,7 +731,8 @@ body.auth-page-isolated .main-content {
 
   .auth-layout .auth-container {
     min-height: 100%;
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
     justify-content: flex-start;
     padding-top: max(16px, env(safe-area-inset-top));
     padding-right: max(16px, env(safe-area-inset-right));
@@ -930,7 +931,8 @@ body.auth-page-isolated .main-content {
 /* Для горизонтальной ориентации на мобильных */
 @media screen and (max-height: 600px) and (orientation: landscape) {
   .auth-layout .auth-container {
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
     justify-content: flex-start;
     padding-top: max(12px, env(safe-area-inset-top));
   }

@@ -14,19 +14,45 @@
     transparent;
 }
 
-@media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
-  .auth-layout .auth-container.mauth {
-    box-sizing: border-box;
-    min-height: 100%;
-    height: auto;
-    align-items: flex-start;
+@media (max-width: 1400px) {
+  div.auth-layout {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .auth-layout .auth-content,
+  .auth-layout .auth-content > .page-transition,
+  .auth-layout .auth-container.mauth,
+  .auth-layout .auth-container.mauth .mauth-column {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
     justify-content: flex-start;
+    width: 100%;
+    max-width: 100%;
+    min-height: 100%;
+    flex: 1 0 auto;
+    box-sizing: border-box;
+  }
+
+  .auth-layout .auth-content {
     overflow: visible;
   }
 
-  .auth-layout .auth-container.mauth .mauth-column,
-  .auth-layout .auth-container.mauth .mauth-stage {
-    flex: 0 0 auto;
+  .auth-layout .auth-container.mauth {
+    height: auto;
+    overflow: visible;
+  }
+
+  .auth-layout .auth-container.mauth .mauth-column {
+    max-width: none;
+  }
+
+  .auth-layout .auth-container.mauth .mauth-or {
+    margin-top: auto;
+    padding-top: 22px;
   }
 }
 
