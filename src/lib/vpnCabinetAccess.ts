@@ -3,6 +3,8 @@ import { hasRealEmail, hasTelegramLinked } from './accountType';
 
 export type RemnaUser = {
   expiry_time?: { seconds?: number };
+  /** Ссылка подписки из Remna (swagger: GET /remna/users/by-email/{email}). */
+  sub_url?: string;
 };
 
 export type RemnaResponse = {
@@ -15,10 +17,11 @@ type CabinetUserLike = {
   username?: string | null;
 };
 
-/** Email for Remna lookup: real account email, else username@cherryon.art fallback. */
+/** Remna отдаёт подписку по адресу {username}@cherryon.art. */
 export function remnaLookupEmail(user: CabinetUserLike): string | null {
+  const username = user.username?.trim();
+  if (username) return `${username}@cherryon.art`;
   if (hasRealEmail(user.email)) return user.email!.trim();
-  if (user.username?.trim()) return `${user.username.trim()}@cherryon.art`;
   return null;
 }
 
@@ -31,12 +34,18 @@ export function hasActiveVpnSubscription(users: RemnaUser[] | undefined): boolea
   });
 }
 
+/** Пользователь Remna по email. Пустой список — подписки нет. */
+export async function fetchVpnUser(email: string): Promise<RemnaUser | null> {
+  const { data } = await api.get<RemnaResponse>(
+    `/api/remna/users/by-email/${encodeURIComponent(email)}`,
+  );
+  return data?.users?.[0] ?? null;
+}
+
 export async function fetchHasVpnSubscription(email: string): Promise<boolean> {
   try {
-    const { data } = await api.get<RemnaResponse>(
-      `/api/remna/users/by-email/${encodeURIComponent(email)}`,
-    );
-    return hasActiveVpnSubscription(data?.users);
+    const user = await fetchVpnUser(email);
+    return hasActiveVpnSubscription(user ? [user] : undefined);
   } catch {
     return false;
   }

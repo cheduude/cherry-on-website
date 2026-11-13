@@ -58,8 +58,23 @@
 
 .configLink {
   display: flex;
-  justify-content: center;
+  align-items: center;
+  gap: 12px;
   margin: 16px 0;
+}
+
+.configUrl {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.configStatus {
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
 .copyButton {

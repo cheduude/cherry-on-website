@@ -1,11 +1,16 @@
 // src/components/Cabinet/pages/Subscription.tsx
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import styles from './Subscription.module.css';
 import { Copy, CheckCircle, Monitor, Apple, Smartphone, Server } from 'lucide-react';
+import { useAuth } from '../../../hooks/useAuth';
+import { fetchVpnUser, remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
 
 const Subscription: React.FC = () => {
+  const { user } = useAuth();
   const [copied, setCopied] = useState(false);
-  const configLink = 'https://example.com/config/subscription.txt';
+  const [configLink, setConfigLink] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const platforms = [
     { name: 'Windows', icon: Monitor, link: 'https://example.com/windows' },
@@ -15,8 +20,43 @@ const Subscription: React.FC = () => {
     { name: 'Linux', icon: Server, link: 'https://example.com/linux' },
   ];
 
+  useEffect(() => {
+    let cancelled = false;
+    const email = user ? remnaLookupEmail(user) : null;
+
+    setCopied(false);
+    setConfigLink(null);
+    setError(null);
+
+    if (!email) {
+      setLoading(false);
+      setError('Не удалось определить аккаунт для подписки');
+      return;
+    }
+
+    setLoading(true);
+    void (async () => {
+      try {
+        const vpnUser = await fetchVpnUser(email);
+        if (cancelled) return;
+        const url = vpnUser?.sub_url?.trim() || '';
+        setConfigLink(url || null);
+        if (!url) setError('Ссылка подписки пока недоступна');
+      } catch {
+        if (!cancelled) setError('Не удалось получить подписку');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.email, user?.username]);
+
   const copyConfigLink = () => {
-    navigator.clipboard.writeText(configLink);
+    if (!configLink) return;
+    void navigator.clipboard.writeText(configLink);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -37,13 +77,24 @@ const Subscription: React.FC = () => {
       <div className={styles.section}>
         <h2>Конфигурация</h2>
         <div className={styles.configLink}>
-          <button 
-            className={`${styles.copyButton} ${copied ? styles.copied : ''}`} 
-            onClick={copyConfigLink}
-            aria-label={copied ? "Ссылка скопирована" : "Скопировать ссылку"}
-          >
-            {copied ? <CheckCircle size={20} strokeWidth={1.5} /> : <Copy size={20} strokeWidth={1.5} />}
-          </button>
+          {loading ? (
+            <p className={styles.configStatus}>Загрузка подписки...</p>
+          ) : configLink ? (
+            <>
+              <a className={styles.configUrl} href={configLink} target="_blank" rel="noopener noreferrer">
+                {configLink}
+              </a>
+              <button
+                className={`${styles.copyButton} ${copied ? styles.copied : ''}`}
+                onClick={copyConfigLink}
+                aria-label={copied ? 'Ссылка скопирована' : 'Скопировать ссылку'}
+              >
+                {copied ? <CheckCircle size={20} strokeWidth={1.5} /> : <Copy size={20} strokeWidth={1.5} />}
+              </button>
+            </>
+          ) : (
+            <p className={styles.configStatus}>{error}</p>
+          )}
         </div>
       </div>
 
