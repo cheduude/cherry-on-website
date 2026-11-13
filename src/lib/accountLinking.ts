@@ -38,19 +38,17 @@ export type UserApiDto = {
  * Authorization: Bearer <jwt>
  */
 export async function linkTelegramAccount(payload: TelegramAuthPayload): Promise<UserApiDto | void> {
-  const { data } = await api.post('/auth/telegram/link', {
+  const body: Record<string, string | number> = {
     id: payload.id,
-    first_name: payload.first_name,
-    last_name: payload.last_name,
-    username: payload.username,
-    photo_url: payload.photo_url,
-    auth_date: payload.auth_date,
+    auth_date: typeof payload.auth_date === 'number' ? payload.auth_date : Number(payload.auth_date),
     hash: payload.hash,
-    // camelCase-дубликаты на случай контракта как в swagger tg_auth.Request
-    firstName: payload.first_name,
-    photoURL: payload.photo_url,
-    authDate: String(payload.auth_date),
-  });
+  };
+  if (payload.first_name) body.first_name = payload.first_name;
+  if (payload.last_name) body.last_name = payload.last_name;
+  if (payload.username) body.username = payload.username;
+  if (payload.photo_url) body.photo_url = payload.photo_url;
+
+  const { data } = await api.post('/auth/telegram/link', body);
   return data?.user ?? data;
 }
 

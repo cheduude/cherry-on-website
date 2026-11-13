@@ -54,7 +54,6 @@
 .mauth-logo-link:focus-visible,
 .mauth-mode:focus-visible,
 .mauth-pill:focus-visible,
-.mauth-telegram:focus-visible,
 .mauth-quiet:focus-visible,
 .mauth-eye:focus-visible {
   outline: 2px solid #4dabf7;
@@ -156,26 +155,21 @@
   cursor: pointer;
 }
 
-.mauth-pill,
-.mauth-telegram {
+.mauth-pill {
   box-sizing: border-box;
   height: 48px;
   width: 100%;
+  margin-top: 8px;
+  border: 0;
   border-radius: 999px;
+  background: #f4f6f8;
+  color: #121417;
   font: inherit;
   font-weight: 500;
   cursor: pointer;
 }
 
-.mauth-pill {
-  margin-top: 8px;
-  border: 0;
-  background: #f4f6f8;
-  color: #121417;
-}
-
-.mauth-pill:disabled,
-.mauth-telegram:disabled {
+.mauth-pill:disabled {
   opacity: 0.6;
   cursor: default;
 }
@@ -254,20 +248,6 @@
   height: 1px;
   flex: 1;
   background: rgba(255, 255, 255, 0.18);
-}
-
-.mauth-telegram {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 0;
-  background: #2AABEE;
-  color: #fff;
-}
-
-.mauth-telegram:hover {
-  background: #229ED9;
 }
 
 @media (prefers-reduced-motion: reduce) {

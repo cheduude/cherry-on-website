@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { TelegramLogo } from '@phosphor-icons/react';
 import CherryLogo from '../../CherryLogo/CherryLogo';
 import PasswordStrengthIndicator from './PasswordStrengthIndicator';
+import TelegramLoginButton from './TelegramLoginButton';
 import { VALIDATION_RULES } from '../../../constants/validation';
 import './MobileAuth.css';
 
@@ -368,15 +368,7 @@ const MobileAuth = ({
         </div>
 
         <div className="mauth-or">или</div>
-        <button
-          type="button"
-          className="mauth-telegram"
-          onClick={onTelegram}
-          disabled={isSubmitting}
-        >
-          <TelegramLogo size={20} weight="fill" aria-hidden="true" />
-          Войти через Telegram
-        </button>
+        <TelegramLoginButton onClick={onTelegram} disabled={isSubmitting} />
       </div>
     </div>
   );

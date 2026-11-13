@@ -6,12 +6,14 @@ import { z } from 'zod';
 import styles from './Profile.module.css';
 import { useAuth } from '../../../hooks/useAuth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
-import TelegramWidgetPortal from '../../Pages/Auth/TelegramWidgetPortal';
+import TelegramLoginButton from '../../Pages/Auth/TelegramLoginButton';
+import { openTelegramLogin } from '../../Pages/Auth/telegramLogin';
+import { useTelegramAuthResult } from '../../Pages/Auth/useTelegramAuthResult';
+import type { TelegramUserData } from '../../Pages/Auth/authSession';
 import {
   formatLinkingError,
   linkEmailAndPassword,
   linkTelegramAccount,
-  type TelegramAuthPayload,
 } from '../../../lib/accountLinking';
 import {
   hasRealEmail,
@@ -54,12 +56,6 @@ const linkCredentialsSchema = z.object({
 type PasswordForm = z.infer<typeof passwordSchema>;
 type LinkCredentialsForm = z.infer<typeof linkCredentialsSchema>;
 
-const isTelegramAuthPayload = (value: unknown): value is TelegramAuthPayload => {
-  if (!value || typeof value !== 'object') return false;
-  const data = value as Record<string, unknown>;
-  return typeof data.id === 'number' && typeof data.hash === 'string' && data.auth_date != null;
-};
-
 const Profile: React.FC = () => {
   const { user, userId, fetchUserDetails, refreshUserData, updateUser } = useAuth();
   const { showError, showSuccess } = useNotifications();
@@ -75,7 +71,6 @@ const Profile: React.FC = () => {
   const [openEditSection, setOpenEditSection] = useState<'name' | 'email' | 'password' | null>(null);
   const [nameDraft, setNameDraft] = useState('');
   const [emailDraft, setEmailDraft] = useState('');
-  const telegramButtonRef = useRef<HTMLDivElement>(null);
   const linkInProgressRef = useRef(false);
 
   const passwordForm = useForm<PasswordForm>({
@@ -117,7 +112,7 @@ const Profile: React.FC = () => {
     setTimeout(() => setSuccess(null), 4000);
   };
 
-  const handleTelegramLink = useCallback(async (payload: TelegramAuthPayload) => {
+  const handleTelegramLink = useCallback(async (payload: TelegramUserData) => {
     if (linkInProgressRef.current) return;
     linkInProgressRef.current = true;
     setLinkBusy(true);
@@ -144,45 +139,19 @@ const Profile: React.FC = () => {
     }
   }, [loadUserDetails, refreshUserData, showError, showSuccess, updateUser, user?.avatar, user?.username]);
 
-  useEffect(() => {
-    if (!showTelegramLink) return;
+  useTelegramAuthResult((userData) => {
+    void handleTelegramLink(userData);
+  });
 
-    const callback = (userData: TelegramAuthPayload) => {
-      void handleTelegramLink(userData);
-    };
-
-    (window as Window & { onTelegramLinkAuth?: (user: TelegramAuthPayload) => void }).onTelegramLinkAuth = callback;
-
-    const handleTelegramMessage = (event: MessageEvent<unknown>) => {
-      const allowedOrigins = [
-        'https://oauth.telegram.org',
-        'https://telegram.org',
-        'https://web.telegram.org',
-      ];
-      if (!allowedOrigins.includes(event.origin) && event.origin !== window.location.origin) return;
-
-      let payload: unknown = event.data;
-      if (typeof payload === 'string') {
-        try {
-          payload = JSON.parse(payload);
-        } catch {
-          return;
-        }
-      }
-      if (typeof payload === 'object' && payload !== null) {
-        const message = payload as Record<string, unknown>;
-        if (message.event === 'auth_result') payload = message.result;
-      }
-      if (isTelegramAuthPayload(payload)) void handleTelegramLink(payload);
-    };
-
-    window.addEventListener('message', handleTelegramMessage);
-    return () => {
-      window.removeEventListener('message', handleTelegramMessage);
-      const w = window as Window & { onTelegramLinkAuth?: (user: TelegramAuthPayload) => void };
-      if (w.onTelegramLinkAuth === callback) delete w.onTelegramLinkAuth;
-    };
-  }, [showTelegramLink, handleTelegramLink]);
+  const handleTelegramButton = () => {
+    if (linkBusy) return;
+    if (!openTelegramLogin()) {
+      showError(
+        'Ошибка привязки Telegram',
+        'Браузер заблокировал окно Telegram. Разрешите всплывающие окна и повторите.',
+      );
+    }
+  };
 
   const onChangePassword = async (data: PasswordForm) => {
     setSuccess(null);
@@ -348,18 +317,7 @@ const Profile: React.FC = () => {
             Привяжите Telegram для получения уведомлений о выполнении заказа, истечении подписки
             и других важных событиях, а также для доступа к дополнительным возможностям
           </p>
-          <div
-            ref={telegramButtonRef}
-            className={styles.telegramWidgetSlot}
-            aria-busy={linkBusy}
-          />
-          <TelegramWidgetPortal
-            buttonRef={telegramButtonRef}
-            isVisible={showTelegramLink}
-            authCallbackName="onTelegramLinkAuth"
-            placement="inline"
-            userpic={false}
-          />
+          <TelegramLoginButton onClick={handleTelegramButton} disabled={linkBusy} />
           {linkBusy && <p className={styles.linkStatus}>Привязка…</p>}
         </div>
       )}

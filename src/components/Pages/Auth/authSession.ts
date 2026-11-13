@@ -52,19 +52,19 @@ export const normalizeTelegramUser = (value: unknown): TelegramUserData | null =
 export const isTelegramUserData = (value: unknown): value is TelegramUserData =>
   normalizeTelegramUser(value) !== null;
 
-/** Тело POST /auth/telegram: snake_case виджета и camelCase из swagger (authDate — строка). */
-export const telegramAuthBody = (user: TelegramUserData): Record<string, unknown> => ({
-  id: user.id,
-  hash: user.hash,
-  username: user.username,
-  first_name: user.first_name,
-  firstName: user.first_name,
-  last_name: user.last_name,
-  photo_url: user.photo_url,
-  photoURL: user.photo_url,
-  auth_date: user.auth_date,
-  authDate: String(user.auth_date),
-});
+/** Тело POST /auth/telegram: только ключи, которые вошли в hash виджета. */
+export const telegramAuthBody = (user: TelegramUserData): Record<string, string | number> => {
+  const body: Record<string, string | number> = {
+    id: user.id,
+    auth_date: user.auth_date,
+    hash: user.hash,
+  };
+  if (user.first_name) body.first_name = user.first_name;
+  if (user.last_name) body.last_name = user.last_name;
+  if (user.username) body.username = user.username;
+  if (user.photo_url) body.photo_url = user.photo_url;
+  return body;
+};
 
 export const isFreshTelegramPayload = (user: TelegramUserData): boolean => {
   const authAgeSec = Math.floor(Date.now() / 1000) - user.auth_date;

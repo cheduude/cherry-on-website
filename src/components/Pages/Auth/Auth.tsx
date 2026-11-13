@@ -6,27 +6,18 @@ import { useNotifications } from '../../../contexts/NotificationContext';
 import { VALIDATION_RULES, VALIDATION_MESSAGES } from '../../../constants/validation';
 import api from '../../../lib/api';
 import MobileAuth from './MobileAuth';
-import { openTelegramLogin, watchTelegramPopup } from './telegramLogin';
+import { openTelegramLogin } from './telegramLogin';
+import { useTelegramAuthResult } from './useTelegramAuthResult';
 import {
-  clearTelegramLocationResult,
   establishSession,
   loginErrorMessage,
   normalizeTelegramUser,
-  readTelegramLocationResult,
-  readTelegramMessage,
   signupErrorMessage,
   telegramAuthBody,
   telegramErrorMessage,
   userFromCredentials,
   userFromTelegram,
-  type TelegramUserData,
 } from './authSession';
-
-declare global {
-  interface Window {
-    onTelegramAuth?: (userData: TelegramUserData) => void;
-  }
-}
 
 const Auth: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,7 +32,6 @@ const Auth: React.FC = () => {
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
   const acceptedTelegramHashesRef = useRef(new Set<string>());
-  const stopPopupWatchRef = useRef<(() => void) | null>(null);
 
   const [formData, setFormData] = useState({
     loginEmail: '',
@@ -207,7 +197,6 @@ const Auth: React.FC = () => {
       await login(userFromTelegram(data, userData));
       showSuccess('Успешный вход', 'Вы вошли через Telegram');
     } catch (error) {
-      acceptedTelegramHashesRef.current.delete(userData.hash);
       showError('Ошибка авторизации', telegramErrorMessage(error));
     } finally {
       setIsSubmitting(false);
@@ -215,43 +204,9 @@ const Auth: React.FC = () => {
     }
   }, [login, showError, showSuccess]);
 
-  useEffect(() => {
-    const telegramCallback = (userData: TelegramUserData) => {
-      void handleTelegramAuth(userData);
-    };
-    const handleTelegramMessage = (event: MessageEvent<unknown>) => {
-      const payload = readTelegramMessage(event);
-      if (payload) void handleTelegramAuth(payload);
-    };
-
-    window.onTelegramAuth = telegramCallback;
-    window.addEventListener('message', handleTelegramMessage);
-
-    const fromLocation = readTelegramLocationResult();
-    if (fromLocation) {
-      clearTelegramLocationResult();
-      const opener = window.opener as (Window & { onTelegramAuth?: (user: TelegramUserData) => void }) | null;
-      let handedToOpener = false;
-      try {
-        if (opener && !opener.closed && opener.onTelegramAuth) {
-          opener.onTelegramAuth(fromLocation);
-          handedToOpener = true;
-        }
-      } catch {
-        handedToOpener = false;
-      }
-      if (handedToOpener) {
-        window.close();
-      } else {
-        void handleTelegramAuth(fromLocation);
-      }
-    }
-
-    return () => {
-      window.removeEventListener('message', handleTelegramMessage);
-      if (window.onTelegramAuth === telegramCallback) delete window.onTelegramAuth;
-    };
-  }, [handleTelegramAuth]);
+  useTelegramAuthResult((user) => {
+    void handleTelegramAuth(user);
+  });
 
   const handleFormToggle = useCallback(() => {
     if (isAnimating) return;
@@ -271,21 +226,13 @@ const Auth: React.FC = () => {
 
   const handleTelegramButton = () => {
     if (isSubmitting) return;
-    const popup = openTelegramLogin();
-    if (!popup) {
+    if (!openTelegramLogin()) {
       showError(
         'Ошибка авторизации',
         'Браузер заблокировал окно Telegram. Разрешите всплывающие окна и повторите.',
       );
-      return;
     }
-    stopPopupWatchRef.current?.();
-    stopPopupWatchRef.current = watchTelegramPopup(popup, (user) => {
-      void handleTelegramAuth(user);
-    });
   };
-
-  useEffect(() => () => stopPopupWatchRef.current?.(), []);
 
   if (isAuthenticated) return null;
 

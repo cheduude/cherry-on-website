@@ -157,29 +157,6 @@
   color: var(--color-text-muted);
 }
 
-.telegramWidgetSlot {
-  min-height: 48px;
-  width: max-content;
-  max-width: 100%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-start;
-  position: relative;
-  overflow: visible;
-  padding: 0;
-  margin: 0;
-  background: transparent !important;
-  box-shadow: none;
-  border: none;
-  /* Не даём Telegram выбрать тёмный chrome виджета */
-  color-scheme: only light;
-}
-
-.telegramWidgetSlot :global(iframe) {
-  background: transparent !important;
-  color-scheme: only light;
-}
-
 .linkStatus {
   margin: 12px 0 0;
   font-size: 0.85rem;
