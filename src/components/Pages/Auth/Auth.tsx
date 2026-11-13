@@ -6,7 +6,7 @@ import { useNotifications } from '../../../contexts/NotificationContext';
 import { VALIDATION_RULES, VALIDATION_MESSAGES } from '../../../constants/validation';
 import api from '../../../lib/api';
 import MobileAuth from './MobileAuth';
-import { openTelegramLogin } from './telegramLogin';
+import { openTelegramLogin, watchTelegramPopup } from './telegramLogin';
 import { useTelegramAuthResult } from './useTelegramAuthResult';
 import {
   establishSession,
@@ -32,6 +32,7 @@ const Auth: React.FC = () => {
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
   const acceptedTelegramHashesRef = useRef(new Set<string>());
+  const stopPopupWatchRef = useRef<(() => void) | null>(null);
 
   const [formData, setFormData] = useState({
     loginEmail: '',
@@ -226,13 +227,21 @@ const Auth: React.FC = () => {
 
   const handleTelegramButton = () => {
     if (isSubmitting) return;
-    if (!openTelegramLogin()) {
+    const popup = openTelegramLogin();
+    if (!popup) {
       showError(
         'Ошибка авторизации',
         'Браузер заблокировал окно Telegram. Разрешите всплывающие окна и повторите.',
       );
+      return;
     }
+    stopPopupWatchRef.current?.();
+    stopPopupWatchRef.current = watchTelegramPopup(popup, (user) => {
+      void handleTelegramAuth(user);
+    });
   };
+
+  useEffect(() => () => stopPopupWatchRef.current?.(), []);
 
   if (isAuthenticated) return null;
 

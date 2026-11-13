@@ -7,7 +7,7 @@ import styles from './Profile.module.css';
 import { useAuth } from '../../../hooks/useAuth';
 import { ResolvedAvatar } from '../../ui/ResolvedAvatar';
 import TelegramLoginButton from '../../Pages/Auth/TelegramLoginButton';
-import { openTelegramLogin } from '../../Pages/Auth/telegramLogin';
+import { openTelegramLogin, watchTelegramPopup } from '../../Pages/Auth/telegramLogin';
 import { useTelegramAuthResult } from '../../Pages/Auth/useTelegramAuthResult';
 import type { TelegramUserData } from '../../Pages/Auth/authSession';
 import {
@@ -72,6 +72,8 @@ const Profile: React.FC = () => {
   const [nameDraft, setNameDraft] = useState('');
   const [emailDraft, setEmailDraft] = useState('');
   const linkInProgressRef = useRef(false);
+  const acceptedTelegramHashesRef = useRef(new Set<string>());
+  const stopPopupWatchRef = useRef<(() => void) | null>(null);
 
   const passwordForm = useForm<PasswordForm>({
     resolver: zodResolver(passwordSchema),
@@ -113,7 +115,8 @@ const Profile: React.FC = () => {
   };
 
   const handleTelegramLink = useCallback(async (payload: TelegramUserData) => {
-    if (linkInProgressRef.current) return;
+    if (acceptedTelegramHashesRef.current.has(payload.hash) || linkInProgressRef.current) return;
+    acceptedTelegramHashesRef.current.add(payload.hash);
     linkInProgressRef.current = true;
     setLinkBusy(true);
 
@@ -145,13 +148,21 @@ const Profile: React.FC = () => {
 
   const handleTelegramButton = () => {
     if (linkBusy) return;
-    if (!openTelegramLogin()) {
+    const popup = openTelegramLogin();
+    if (!popup) {
       showError(
         'Ошибка привязки Telegram',
         'Браузер заблокировал окно Telegram. Разрешите всплывающие окна и повторите.',
       );
+      return;
     }
+    stopPopupWatchRef.current?.();
+    stopPopupWatchRef.current = watchTelegramPopup(popup, (user) => {
+      void handleTelegramLink(user);
+    });
   };
+
+  useEffect(() => () => stopPopupWatchRef.current?.(), []);
 
   const onChangePassword = async (data: PasswordForm) => {
     setSuccess(null);
