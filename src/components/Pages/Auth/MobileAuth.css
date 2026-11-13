@@ -49,11 +49,6 @@
   .auth-layout .auth-container.mauth .mauth-column {
     max-width: none;
   }
-
-  .auth-layout .auth-container.mauth .mauth-or {
-    margin-top: auto;
-    padding-top: 22px;
-  }
 }
 
 .mauth-logo {
