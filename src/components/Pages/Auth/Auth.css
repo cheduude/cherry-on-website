@@ -719,10 +719,20 @@ body.auth-page-isolated .main-content {
 /* МОБИЛЬНАЯ АДАПТАЦИЯ */
 /* Для экранов меньше 768px */
 @media screen and (max-width: 767px) {
+  body.auth-page-isolated {
+    overflow: hidden !important;
+    height: 100dvh;
+  }
+
+  .auth-layout .auth-content {
+    overflow: visible;
+    align-items: stretch;
+  }
+
   .auth-layout .auth-container {
     min-height: 100%;
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
+    justify-content: flex-start;
     padding-top: max(16px, env(safe-area-inset-top));
     padding-right: max(16px, env(safe-area-inset-right));
     padding-bottom: max(16px, env(safe-area-inset-bottom));
@@ -920,8 +930,8 @@ body.auth-page-isolated .main-content {
 /* Для горизонтальной ориентации на мобильных */
 @media screen and (max-height: 600px) and (orientation: landscape) {
   .auth-layout .auth-container {
-    align-items: center;
-    justify-content: center;
+    align-items: flex-start;
+    justify-content: flex-start;
     padding-top: max(12px, env(safe-area-inset-top));
   }
  
