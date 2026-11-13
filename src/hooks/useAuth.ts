@@ -11,7 +11,7 @@ import {
   resumeSessionRestore,
 } from '../lib/accessToken';
 import { resolveAvatarUrl } from '../constants/auth';
-import { readTelegramId } from '../lib/accountType';
+import { telegramIdFromPayload } from '../lib/accountType';
 
 interface DecodedToken {
   sub: string;
@@ -114,12 +114,7 @@ export const useAuth = (): UseAuthReturn => {
         // Сохраняем старые данные из localStorage (чтобы не потерять имя/аватар)
         const oldUserData = readStoredUser() ?? ({} as User);
         
-        const tgId = readTelegramId(
-          userData.tgid,
-          userData.tg_id,
-          userData.tgId,
-          (oldUserData as User).tgId,
-        );
+        const tgId = telegramIdFromPayload(userData);
 
         const updatedUser: User = {
           id: userData.user_uuid || userData.id || userId,

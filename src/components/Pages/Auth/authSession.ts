@@ -2,7 +2,7 @@ import type { User } from '../../../types';
 import api from '../../../lib/api';
 import { resumeSessionRestore, setAccessToken } from '../../../lib/accessToken';
 import { resolveAvatarUrl } from '../../../constants/auth';
-import { readTelegramId } from '../../../lib/accountType';
+import { telegramIdFromPayload } from '../../../lib/accountType';
 
 export interface TelegramUserData {
   id: number;
@@ -195,7 +195,7 @@ export const userFromTelegram = (
     username: (userFromServer.username as string) || userData.username || `user${userData.id}`,
     displayName: (userFromServer.displayName as string) || name,
     role: 'user',
-    tgId: readTelegramId(userFromServer.tgid, userFromServer.tg_id, userFromServer.tgId) ?? userData.id,
+    tgId: telegramIdFromPayload(data),
   };
 };
 

@@ -126,7 +126,6 @@ const Profile: React.FC = () => {
       await refreshUserData();
       await loadUserDetails();
       updateUser({
-        tgId: payload.id,
         username: payload.username || user?.username,
         avatar: payload.photo_url || user?.avatar,
       });

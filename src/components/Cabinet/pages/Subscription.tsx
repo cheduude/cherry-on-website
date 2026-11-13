@@ -3,10 +3,10 @@ import React, { useEffect, useState } from 'react';
 import styles from './Subscription.module.css';
 import { Copy, CheckCircle, Monitor, Apple, Smartphone, Server } from 'lucide-react';
 import { useAuth } from '../../../hooks/useAuth';
-import { fetchVpnUser, remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
+import { fetchVpnUser, remnaEmailForSession } from '../../../lib/vpnCabinetAccess';
 
 const Subscription: React.FC = () => {
-  const { user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [copied, setCopied] = useState(false);
   const [configLink, setConfigLink] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -21,22 +21,26 @@ const Subscription: React.FC = () => {
   ];
 
   useEffect(() => {
-    let cancelled = false;
-    const email = user ? remnaLookupEmail(user) : null;
-
-    setCopied(false);
-    setConfigLink(null);
-    setError(null);
-
-    if (!email) {
+    if (!isAuthenticated) {
       setLoading(false);
       setError('Не удалось определить аккаунт для подписки');
       return;
     }
 
+    let cancelled = false;
+    setCopied(false);
+    setConfigLink(null);
+    setError(null);
     setLoading(true);
+
     void (async () => {
       try {
+        const email = await remnaEmailForSession();
+        if (cancelled) return;
+        if (!email) {
+          setError('Не удалось определить аккаунт для подписки');
+          return;
+        }
         const vpnUser = await fetchVpnUser(email);
         if (cancelled) return;
         const url = vpnUser?.sub_url?.trim() || '';
@@ -52,7 +56,7 @@ const Subscription: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [user?.tgId]);
+  }, [isAuthenticated]);
 
   const copyConfigLink = () => {
     if (!configLink) return;

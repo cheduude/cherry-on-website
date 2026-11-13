@@ -1,6 +1,7 @@
+import { jwtDecode } from 'jwt-decode';
 import api, { restoreSession } from './api';
 import { getAccessToken } from './accessToken';
-import { hasTelegramLinked } from './accountType';
+import { telegramIdFromPayload } from './accountType';
 
 export type RemnaUser = {
   expiry_time?: { seconds?: number };
@@ -15,15 +16,27 @@ type CabinetUserLike = {
 };
 
 /**
- * Ящик подписки, который ждёт бэк: {tgid}@cherryon.art.
+ * Ящик подписки {tg_id}@cherryon.art.
+ * tg_id читается из GET /api/users/{uuid}: ответ входа — только JWT,
+ * id виджета Telegram в этот адрес не подставляется.
  * @ в пути не кодируем: %40 бэк не считает этим адресом и отвечает 404.
  */
-export function remnaLookupEmail(user: CabinetUserLike): string | null {
-  const tgId = user.tgId;
-  if (typeof tgId === 'number' && Number.isFinite(tgId) && tgId > 0) {
-    return `${Math.trunc(tgId)}@cherryon.art`;
+export async function remnaEmailForSession(): Promise<string | null> {
+  const token = await remnaAccessToken();
+  let uuid: string | null = null;
+  try {
+    uuid = jwtDecode<{ sub?: string }>(token).sub ?? null;
+  } catch {
+    uuid = null;
   }
-  return null;
+  if (!uuid) return null;
+
+  const { data } = await api.get(`/users/${uuid}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const tgId = telegramIdFromPayload(data);
+  if (!tgId) return null;
+  return `${tgId}@cherryon.art`;
 }
 
 export function remnaByEmailPath(email: string): string {
@@ -67,10 +80,14 @@ export async function fetchHasVpnSubscription(email: string): Promise<boolean> {
   }
 }
 
-/** Подписка + Рефералы: нужен tg_id и активная VPN-подписка в Remna. */
+/** Подписка + Рефералы: tg_id с aut и активная VPN-подписка в Remna. */
 export async function canSeeVpnCabinetTabs(user: CabinetUserLike | null | undefined): Promise<boolean> {
-  if (!user || !hasTelegramLinked(user)) return false;
-  const email = remnaLookupEmail(user);
-  if (!email) return false;
-  return fetchHasVpnSubscription(email);
+  if (!user) return false;
+  try {
+    const email = await remnaEmailForSession();
+    if (!email) return false;
+    return fetchHasVpnSubscription(email);
+  } catch {
+    return false;
+  }
 }

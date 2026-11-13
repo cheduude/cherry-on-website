@@ -1,7 +1,7 @@
 // src/components/Cabinet/pages/Dashboard.tsx
 import React, { useEffect, useState } from 'react';
 import styles from './Dashboard.module.css';
-import { fetchVpnUser, remnaLookupEmail } from '../../../lib/vpnCabinetAccess';
+import { fetchVpnUser, remnaEmailForSession } from '../../../lib/vpnCabinetAccess';
 import { useAuth } from '../../../hooks/useAuth';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Wifi, Smartphone, Calendar, AlertCircle } from 'lucide-react';
@@ -32,7 +32,7 @@ interface Transaction {
 
 // Мок-данные для дашборда (пока нет транзакций)
 const Dashboard: React.FC = () => {
-  const { user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const [vpnData, setVpnData] = useState<VpnUser | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [chartData, setChartData] = useState<{ date: string; amount: number }[]>([]);
@@ -46,7 +46,7 @@ const Dashboard: React.FC = () => {
       
       try {
         // Получаем данные VPN подписки
-        const remnaEmail = user ? remnaLookupEmail(user) : null;
+        const remnaEmail = isAuthenticated ? await remnaEmailForSession() : null;
         if (remnaEmail) {
           console.log('📡 Fetching VPN data for email:', remnaEmail);
           
@@ -75,7 +75,7 @@ const Dashboard: React.FC = () => {
     };
     
     fetchData();
-  }, [user?.tgId]);
+  }, [isAuthenticated]);
 
   if (loading) return <div className={styles.loading}>Загрузка...</div>;
   if (error) return <div className={styles.error}>{error}</div>;

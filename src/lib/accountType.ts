@@ -7,7 +7,7 @@ export type AccountFlags = {
   username?: string | null;
 };
 
-/** id из ответа API: поле Remna `tgid`, либо `tg_id` / `tgId`. */
+/** id из ответа aut: поле `tg_id` (также tgid / tgId), без id виджета Telegram. */
 export const readTelegramId = (...candidates: unknown[]): number | null => {
   for (const raw of candidates) {
     if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.trunc(raw);
@@ -15,6 +15,19 @@ export const readTelegramId = (...candidates: unknown[]): number | null => {
       const value = Number(raw.trim());
       if (Number.isSafeInteger(value) && value > 0) return value;
     }
+  }
+  return null;
+};
+
+/** Достаёт tg_id из тела GET /api/users/{uuid} или вложенного user/data. */
+export const telegramIdFromPayload = (payload: unknown, depth = 0): number | null => {
+  if (!payload || typeof payload !== 'object' || depth > 3) return null;
+  const record = payload as Record<string, unknown>;
+  const direct = readTelegramId(record.tg_id, record.tgId, record.tgid, record.TG_ID, record.TGID);
+  if (direct) return direct;
+  for (const key of ['user', 'data', 'result']) {
+    const nested = telegramIdFromPayload(record[key], depth + 1);
+    if (nested) return nested;
   }
   return null;
 };
