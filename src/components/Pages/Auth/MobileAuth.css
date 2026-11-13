@@ -15,31 +15,18 @@
 }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 500px) {
-  .auth-layout .auth-content > .page-transition {
-    display: flex;
-    flex-direction: column;
-    min-height: 100%;
-  }
-
   .auth-layout .auth-container.mauth {
-    flex: 1 0 auto;
     box-sizing: border-box;
-    min-height: 100dvh;
+    min-height: 100%;
     height: auto;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    align-items: flex-start;
     justify-content: flex-start;
     overflow: visible;
   }
 
-  .auth-layout .auth-container.mauth .mauth-column {
-    flex: 1 0 auto;
-    justify-content: flex-start;
-  }
-
+  .auth-layout .auth-container.mauth .mauth-column,
   .auth-layout .auth-container.mauth .mauth-stage {
-    flex: 1 0 auto;
+    flex: 0 0 auto;
   }
 }
 
