@@ -4,29 +4,25 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { useNotifications } from '../../../contexts/NotificationContext';
 import { VALIDATION_RULES, VALIDATION_MESSAGES } from '../../../constants/validation';
-import { resolveAvatarUrl } from '../../../constants/auth';
 import LoginForm from './Log';
 import SignupForm from './Reg';
 import TelegramWidgetPortal from './TelegramWidgetPortal';
 import api from '../../../lib/api';
 import { useDeviceDetect } from '../../../hooks/useDeviceDetect';
-
-interface TelegramUserData {
-  id: number;
-  first_name: string;
-  last_name?: string;
-  username?: string;
-  photo_url?: string;
-  auth_date: number;
-  hash: string;
-}
-
-const isTelegramUserData = (value: unknown): value is TelegramUserData => {
-  if (typeof value !== 'object' || value === null) return false;
-  const user = value as Record<string, unknown>;
-  return typeof user.id === 'number' && typeof user.first_name === 'string' &&
-    typeof user.auth_date === 'number' && typeof user.hash === 'string';
-};
+import MobileAuth from './MobileAuth';
+import { openTelegramLogin } from './telegramLogin';
+import {
+  establishSession,
+  isFreshTelegramPayload,
+  isTelegramUserData,
+  loginErrorMessage,
+  readTelegramMessage,
+  signupErrorMessage,
+  telegramErrorMessage,
+  userFromCredentials,
+  userFromTelegram,
+  type TelegramUserData,
+} from './authSession';
 
 declare global {
   interface Window {
@@ -44,6 +40,7 @@ const Auth: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const { isMobile } = useDeviceDetect();
+  const [isNarrow, setIsNarrow] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const navigate = useNavigate();
   const animationTimeoutRef = useRef<number | null>(null);
   const telegramRequestInProgressRef = useRef(false);
@@ -89,7 +86,7 @@ const Auth: React.FC = () => {
     observer.observe(backContent);
 
     return () => observer.disconnect();
-  }, [isMobile, formData.signupPassword]);
+  }, [isMobile, isNarrow]);
 
   // Пока анимируется reset — догоняем max(front, back) каждый кадр
   useLayoutEffect(() => {
@@ -121,9 +118,13 @@ const Auth: React.FC = () => {
     };
   }, [isResetOpen, isLogin]);
 
-  // Определение мобильного устройства
   useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsNarrow(media.matches);
+    sync();
+    media.addEventListener('change', sync);
     return () => {
+      media.removeEventListener('change', sync);
       if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
     };
   }, []);
@@ -213,91 +214,21 @@ const Auth: React.FC = () => {
     return true;
   };
 
-  // Создание объекта пользователя из ответа сервера
-  const createUserObject = (data: any, email: string, defaultName?: string) => {
-    const userFromServer = data.user || data.data?.user || {};
-    const token = data.token || data.accessToken || data.jwt || data.JWT;
-
-    if (!token) {
-      throw new Error('Сервер не вернул токен авторизации');
-    }
-
-    const userId = userFromServer.id ?? userFromServer._id ?? Date.now();
-    const numericId = typeof userId === 'string' ? parseInt(userId, 10) : userId;
-
-    return {
-      id: numericId,
-      name: userFromServer.name || userFromServer.username || defaultName || 'Пользователь',
-      email: userFromServer.email || email,
-      avatar: resolveAvatarUrl(userFromServer.avatar),
-      role: userFromServer.role || 'user',
-      username: userFromServer.username || email.split('@')[0],
-      token,
-    };
-  };
-
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateLoginForm()) return;
 
     setIsSubmitting(true);
     try {
-      const response = await api.post('/auth/login', {
+      const { data } = await api.post('/auth/login', {
         login: formData.loginEmail.trim(),
         password: formData.loginPassword,
       });
-
-      const data = response.data;
-      const token = data.token || data.accessToken || data.jwt || data.JWT;
-
-      if (!token) {
-        throw new Error('Сервер не вернул токен');
-      }
-
-      localStorage.setItem('accessToken', token);
-
-      // Принудительное обновление refresh_token
-      try {
-        const refreshResponse = await api.post('/auth/refresh', {}, {
-          withCredentials: true,
-        });
-        if (refreshResponse.data.jwt) {
-          localStorage.setItem('accessToken', refreshResponse.data.jwt);
-        }
-      } catch (refreshError) {
-        console.warn('⚠️ Не удалось обновить refresh_token:', refreshError);
-      }
-
-      const user = createUserObject(data, formData.loginEmail, formData.loginEmail.split('@')[0]);
-      user.token = localStorage.getItem('accessToken') || token;
-      await login(user);
+      await establishSession(data);
+      await login(userFromCredentials(data, formData.loginEmail.trim(), formData.loginEmail.split('@')[0]));
       showSuccess('Успешный вход', 'Вы успешно вошли в систему');
-    } catch (error: any) {
-      console.error('Login error:', error);
-
-      let errorMessage = 'Неверный email или пароль';
-      const statusCode = error.response?.status;
-      const errorText = error.response?.data?.message?.toLowerCase() || error.message?.toLowerCase() || '';
-
-      if (statusCode === 404 || errorText.includes('not found') || errorText.includes('не найден')) {
-        errorMessage = 'Пользователь с таким email не найден';
-      } else if (statusCode === 401 || errorText.includes('unauthorized') || errorText.includes('не авторизован')) {
-        errorMessage = 'Неверный пароль';
-      } else if (statusCode === 403 || errorText.includes('forbidden')) {
-        errorMessage = 'Доступ запрещён. Возможно, аккаунт заблокирован';
-      } else if (statusCode === 400 || errorText.includes('bad request')) {
-        errorMessage = 'Некорректные данные для входа';
-      } else if (statusCode === 500 || errorText.includes('internal server')) {
-        errorMessage = 'Ошибка на сервере. Попробуйте позже';
-      } else if (errorText.includes('password') || errorText.includes('пароль')) {
-        errorMessage = 'Неверный пароль';
-      } else if (errorText.includes('user') && (errorText.includes('not exist') || errorText.includes('не существует'))) {
-        errorMessage = 'Пользователь с таким email не найден';
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
-
-      showError('Ошибка входа', errorMessage);
+    } catch (error) {
+      showError('Ошибка входа', loginErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
@@ -309,67 +240,26 @@ const Auth: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      const response = await api.post('/auth/register', {
+      const { data } = await api.post('/auth/register', {
         login: formData.signupEmail.trim(),
         password: formData.signupPassword,
       });
-
-      const data = response.data;
-      const token = data.token || data.accessToken || data.jwt || data.JWT;
-
-      if (!token) {
-        throw new Error('Сервер не вернул токен');
-      }
-
-      localStorage.setItem('accessToken', token);
-
-      // Принудительное обновление refresh_token
-      try {
-        const refreshResponse = await api.post('/auth/refresh', {}, {
-          withCredentials: true,
-        });
-        if (refreshResponse.data.jwt) {
-          localStorage.setItem('accessToken', refreshResponse.data.jwt);
-        }
-      } catch (refreshError) {
-        console.warn('⚠️ Не удалось обновить refresh_token:', refreshError);
-      }
-
-      const user = createUserObject(data, formData.signupEmail, 'Пользователь');
-      user.token = localStorage.getItem('accessToken') || token;
-      await signup(user);
+      await establishSession(data);
+      await signup(userFromCredentials(data, formData.signupEmail.trim(), 'Пользователь'));
       showSuccess('Успешная регистрация', 'Вы успешно зарегистрировались');
-    } catch (error: any) {
-      console.error('Registration error:', error);
-
-      let errorMessage = 'Ошибка регистрации';
-      const statusCode = error.response?.status;
-      const errorText = error.response?.data?.message?.toLowerCase() || error.message?.toLowerCase() || '';
-
-      if (statusCode === 409 ||
-          errorText.includes('already exists') ||
-          errorText.includes('already exist') ||
-          errorText.includes('already registered') ||
-          errorText.includes('уже существует') ||
-          errorText.includes('уже зарегистрирован')) {
-        errorMessage = 'Пользователь с таким email уже существует';
-      } else if (statusCode === 400 && (errorText.includes('password') || errorText.includes('пароль'))) {
-        errorMessage = 'Пароль не соответствует требованиям безопасности';
-      } else if (statusCode === 500 || errorText.includes('internal server')) {
-        errorMessage = 'Ошибка на сервере. Попробуйте позже';
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
-
-      showError('Ошибка регистрации', errorMessage);
+    } catch (error) {
+      showError('Ошибка регистрации', signupErrorMessage(error));
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Telegram авторизация
   const handleTelegramAuth = useCallback(async (userData: TelegramUserData) => {
-    if (!isTelegramUserData(userData) || telegramRequestInProgressRef.current) {
+    if (
+      !isTelegramUserData(userData) ||
+      !isFreshTelegramPayload(userData) ||
+      telegramRequestInProgressRef.current
+    ) {
       showError('Ошибка авторизации', 'Не получены данные от Telegram');
       return;
     }
@@ -378,7 +268,7 @@ const Auth: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      const response = await api.post('/auth/telegram', {
+      const { data } = await api.post('/auth/telegram', {
         id: userData.id,
         first_name: userData.first_name,
         last_name: userData.last_name,
@@ -387,113 +277,24 @@ const Auth: React.FC = () => {
         auth_date: userData.auth_date,
         hash: userData.hash,
       });
-
-      const data = response.data;
-      // Ищем токен
-      const token = data.JWT || data.token || data.accessToken || data.jwt;
-
-      if (!token) {
-        console.warn('⚠️ No token in response');
-        throw new Error('Сервер не вернул токен авторизации');
-      }
-
-      // Сохраняем JWT
-      localStorage.setItem('accessToken', token);
-
-      // Принудительное обновление refresh_token через refresh эндпоинт
-      try {
-        const refreshResponse = await api.post('/auth/refresh', {}, {
-          withCredentials: true,
-        });
-
-        // Если пришел новый JWT, обновляем его
-        if (refreshResponse.data.jwt) {
-          localStorage.setItem('accessToken', refreshResponse.data.jwt);
-        }
-      } catch (refreshError) {
-        console.warn('⚠️ Не удалось обновить refresh_token:', refreshError);
-        // Не фатально, продолжаем с тем что есть
-      }
-
-      // Получаем данные пользователя из ответа
-      const userFromServer = data.user || data.data?.user || data.result?.user || {};
-
-      const name = userFromServer.name ||
-                   `${userData.first_name || ''} ${userData.last_name || ''}`.trim() ||
-                   userData.username ||
-                   `User${userData.id}`;
-
-      const email = userFromServer.email ||
-                    (userData.username ? `${userData.username}@telegram.com` : `tg${userData.id}@telegram.com`);
-
-      const avatar = resolveAvatarUrl(userFromServer.avatar || userData.photo_url);
-
-      const userRole = userFromServer.role === 'admin' ? 'admin' : 'user';
-
-      const user = {
-        id: userFromServer.user_uuid || userFromServer.id || userData.id,
-        name,
-        email,
-        avatar,
-        username: userFromServer.username || userData.username || `user${userData.id}`,
-        displayName: userFromServer.displayName || name,
-        role: userRole as 'user' | 'admin',
-        token: localStorage.getItem('accessToken') || token,
-        tgId: userFromServer.tg_id || userData.id,
-      };
-
-      await login(user);
+      await establishSession(data);
+      await login(userFromTelegram(data, userData));
       showSuccess('Успешный вход', 'Вы вошли через Telegram');
-    } catch (error: any) {
-      console.error('Telegram auth error:', error);
-
-      let errorMessage = 'Ошибка авторизации через Telegram';
-      const statusCode = error.response?.status;
-      const errorText = error.response?.data?.message?.toLowerCase() || error.message?.toLowerCase() || '';
-
-      if (statusCode === 401 || errorText.includes('unauthorized') || errorText.includes('invalid hash')) {
-        errorMessage = 'Недействительные данные Telegram. Попробуйте еще раз';
-      } else if (statusCode === 409 || errorText.includes('already exists')) {
-        errorMessage = 'Аккаунт Telegram уже привязан к другому пользователю';
-      } else if (statusCode === 500 || errorText.includes('internal server')) {
-        errorMessage = 'Ошибка на сервере. Попробуйте позже';
-      } else if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
-
-      showError('Ошибка авторизации', errorMessage);
+    } catch (error) {
+      showError('Ошибка авторизации', telegramErrorMessage(error));
     } finally {
       setIsSubmitting(false);
       telegramRequestInProgressRef.current = false;
     }
   }, [login, showError, showSuccess]);
 
-  // Слушаем события от Telegram
   useEffect(() => {
     const telegramCallback = (userData: TelegramUserData) => {
       void handleTelegramAuth(userData);
     };
     const handleTelegramMessage = (event: MessageEvent<unknown>) => {
-      const allowedOrigins = [
-        'https://oauth.telegram.org',
-        'https://telegram.org',
-        'https://web.telegram.org',
-      ];
-      if (!allowedOrigins.includes(event.origin) && event.origin !== window.location.origin) return;
-
-      let payload: unknown = event.data;
-      if (typeof payload === 'string') {
-        try {
-          payload = JSON.parse(payload);
-        } catch {
-          return;
-        }
-      }
-      if (typeof payload === 'object' && payload !== null) {
-        const message = payload as Record<string, unknown>;
-        if (message.event === 'auth_result') payload = message.result;
-      }
-      if (isTelegramUserData(payload)) void handleTelegramAuth(payload);
+      const payload = readTelegramMessage(event);
+      if (payload) void handleTelegramAuth(payload);
     };
 
     window.onTelegramAuth = telegramCallback;
@@ -520,11 +321,36 @@ const Auth: React.FC = () => {
     if (animationTimeoutRef.current) clearTimeout(animationTimeoutRef.current);
     animationTimeoutRef.current = window.setTimeout(
       () => setIsAnimating(false),
-      isMobile ? 300 : 600,
+      isNarrow ? 320 : isMobile ? 300 : 600,
     );
-  }, [isAnimating, isLogin, isMobile, searchParams, setSearchParams]);
+  }, [isAnimating, isLogin, isMobile, isNarrow, searchParams, setSearchParams]);
+
+  const handleTelegramButton = () => {
+    if (isSubmitting) return;
+    if (!openTelegramLogin()) {
+      showError(
+        'Ошибка авторизации',
+        'Браузер заблокировал окно Telegram. Разрешите всплывающие окна и повторите.',
+      );
+    }
+  };
 
   if (isAuthenticated) return null;
+
+  if (isNarrow) {
+    return (
+      <MobileAuth
+        isLogin={isLogin}
+        isSubmitting={isSubmitting}
+        formData={formData}
+        onInputChange={handleInputChange}
+        onToggle={handleFormToggle}
+        onLogin={handleLoginSubmit}
+        onSignup={handleSignupSubmit}
+        onTelegram={handleTelegramButton}
+      />
+    );
+  }
 
   return (
     <div className={`auth-container ${isMobile ? 'auth-mobile-view' : ''}`}>
@@ -544,8 +370,13 @@ const Auth: React.FC = () => {
                   name="reg-log"
                   checked={!isLogin}
                   onChange={handleFormToggle}
+                  aria-label={isLogin ? 'Показать регистрацию' : 'Показать вход'}
                 />
-                <label htmlFor="reg-log"></label>
+                <label htmlFor="reg-log">
+                  <span className="visually-hidden">
+                    {isLogin ? 'Показать регистрацию' : 'Показать вход'}
+                  </span>
+                </label>
                 <div
                   ref={cardWrapRef}
                   className={`card-3d-wrap mx-auto ${isMobile ? 'mobile-card-3d' : ''}${isResetOpen ? ' is-reset-open' : ''}`}
@@ -558,12 +389,14 @@ const Auth: React.FC = () => {
                       isSubmitting={isSubmitting}
                       isResetOpen={isResetOpen}
                       onResetOpenChange={setIsResetOpen}
+                      inactive={!isLogin}
                     />
                     <SignupForm
                       formData={formData}
                       onInputChange={handleInputChange}
                       onSubmit={handleSignupSubmit}
                       isSubmitting={isSubmitting}
+                      inactive={isLogin}
                     />
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 // src/lib/api.ts
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
+import { clearAccessToken, getAccessToken, setAccessToken } from './accessToken';
 
 const configuredApiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const API_BASE_URL = configuredApiUrl
@@ -42,7 +43,7 @@ const refreshToken = async (): Promise<string> => {
       if (typeof newToken !== 'string' || !newToken) {
         throw new Error('Refresh endpoint did not return a JWT');
       }
-      localStorage.setItem('accessToken', newToken);
+      setAccessToken(newToken);
       return newToken;
     } finally {
       refreshPromise = null;
@@ -60,14 +61,14 @@ api.interceptors.request.use(async (config) => {
   }
 
   const isAuthRequest = isAuthEndpoint(config.url);
-  const token = localStorage.getItem('accessToken');
+  const token = getAccessToken();
   
   if (token && !isAuthRequest && isTokenExpired(token)) {
     try {
       const newToken = await refreshToken();
       config.headers.Authorization = `Bearer ${newToken}`;
     } catch (error) {
-      console.error('❌ Не удалось обновить токен:', error);
+      clearAccessToken();
       localStorage.removeItem('accessToken');
       localStorage.removeItem('user');
       window.location.href = '/auth';
@@ -99,7 +100,7 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       } catch (refreshError) {
-        console.error('❌ Refresh failed:', refreshError);
+        clearAccessToken();
         localStorage.removeItem('accessToken');
         localStorage.removeItem('user');
         window.location.href = '/auth';
@@ -110,5 +111,26 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+/** Поднимает сессию из cookie refresh. Старый accessToken из localStorage переносится в память и стирается. */
+export const restoreSession = async (): Promise<boolean> => {
+  const legacy = localStorage.getItem('accessToken');
+  if (legacy) {
+    setAccessToken(legacy);
+    localStorage.removeItem('accessToken');
+  }
+
+  const current = getAccessToken();
+  if (current && !isTokenExpired(current)) return true;
+
+  try {
+    await refreshToken();
+    return true;
+  } catch {
+    clearAccessToken();
+    localStorage.removeItem('accessToken');
+    return false;
+  }
+};
 
 export default api;

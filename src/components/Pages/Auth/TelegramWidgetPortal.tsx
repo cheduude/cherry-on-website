@@ -38,7 +38,6 @@ function mountTelegramScript(
   script.setAttribute('data-size', 'large');
   script.setAttribute('data-radius', '12');
   script.setAttribute('data-onauth', `${authCallbackName}(user)`);
-  script.setAttribute('data-request-access', 'write');
   script.setAttribute('data-userpic', userpic ? 'true' : 'false');
 
   script.onerror = () => {

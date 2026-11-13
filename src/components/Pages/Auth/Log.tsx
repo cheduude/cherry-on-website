@@ -8,6 +8,7 @@ interface LoginFormProps {
   isSubmitting: boolean;
   isResetOpen: boolean;
   onResetOpenChange: (isOpen: boolean) => void;
+  inactive?: boolean;
 }
 
 const LoginForm: React.FC<LoginFormProps> = ({
@@ -17,6 +18,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
   isSubmitting,
   isResetOpen,
   onResetOpenChange,
+  inactive = false,
 }) => {
   const [resetEmail, setResetEmail] = useState('');
   const [showResetPlaceholder, setShowResetPlaceholder] = useState(false);
@@ -36,7 +38,7 @@ const LoginForm: React.FC<LoginFormProps> = ({
   };
 
   return (
-    <div className="card-front">
+    <div className="card-front" inert={inactive ? true : undefined}>
       <div className="center-wrap">
         <div className="section text-center">
           <form onSubmit={onSubmit}>

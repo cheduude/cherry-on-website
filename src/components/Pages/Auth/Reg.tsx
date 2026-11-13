@@ -13,13 +13,15 @@ interface SignupFormProps {
   onInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onSubmit: (e: React.FormEvent) => void;
   isSubmitting: boolean;
+  inactive?: boolean;
 }
 
 const SignupForm: React.FC<SignupFormProps> = ({
   formData,
   onInputChange,
   onSubmit,
-  isSubmitting
+  isSubmitting,
+  inactive = false,
 }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -27,7 +29,7 @@ const SignupForm: React.FC<SignupFormProps> = ({
   const hasConfirmPassword = formData.confirmPassword.length > 0;
 
   return (
-    <div className="card-back">
+    <div className="card-back" inert={inactive ? true : undefined}>
       <div className="center-wrap">
         <div className="section text-center">
           <form onSubmit={onSubmit}>

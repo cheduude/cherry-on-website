@@ -3,6 +3,7 @@ import { Outlet } from 'react-router-dom';
 import './AuthLayout.css';
 import '../../Pages/Auth/Auth.css'; // ✅ изолированные стили
 import AuthBackground from '../../Pages/Auth/AuthBackground';
+import { PageLoader } from '../PageTransition';
 
 const AuthLayout: React.FC = () => {
   const [isMobile, setIsMobile] = useState(false);
@@ -32,8 +33,10 @@ const AuthLayout: React.FC = () => {
       {!isMobile && <AuthBackground />}
 
       <div className="auth-content">
-        <Suspense fallback={<div className="page-loader auth-loading" role="status"><span className="page-loader__label">Загрузка...</span></div>}>
-          <Outlet />
+        <Suspense fallback={<PageLoader variant="auth" />}>
+          <div className="page-transition">
+            <Outlet />
+          </div>
         </Suspense>
       </div>
     </div>

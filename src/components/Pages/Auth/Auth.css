@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css?family=Poppins:400,500,600,700,800,900');
-
 /* === ИЗОЛЯЦИЯ СТИЛЕЙ ДЛЯ СТРАНИЦЫ АВТОРИЗАЦИИ === *//* Когда активна страница авторизации, сбрасываем глобальные стили */
 body.auth-page-isolated {
   background: transparent !important;
@@ -31,7 +29,7 @@ body.auth-page-isolated .main-content {
   height: 100vh !important;
   height: 100dvh !important;
   z-index: 9999 !important;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+  background: transparent !important;
   padding-top: 0 !important;
   padding-right: 0 !important;
   padding-bottom: 0 !important;
@@ -65,12 +63,12 @@ body.auth-page-isolated .main-content {
 }
 
 .auth-layout {
-  font-family: 'Poppins', sans-serif;
+  font-family: system-ui, "Segoe UI", sans-serif;
   font-weight: 300;
   font-size: 15px;
   line-height: 1.7;
   color: rgba(255, 255, 255, 0.85);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: transparent;
   overflow-x: hidden;
   margin-top: 0;
   margin-right: 0;
@@ -96,22 +94,6 @@ body.auth-page-isolated .main-content {
   padding-right: 20px;
   padding-bottom: 20px;
   padding-left: 20px;
-}
-
-/* Liquid glass effect overlay */
-.auth-layout .auth-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(255, 255, 255, 0.05) 100%
-  );
-  z-index: -1;
 }
 
 .auth-layout a {
@@ -365,6 +347,23 @@ body.auth-page-isolated .main-content {
   background: linear-gradient(135deg, rgb(168, 237, 234) 0%, rgb(254, 214, 227) 100%);
 }
 
+.auth-layout .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.auth-layout .card-front[inert],
+.auth-layout .card-back[inert] {
+  pointer-events: none;
+}
+
 .auth-layout .card-3d-wrap {
   /* Стартовая высота до ResizeObserver; без заголовков Войти/Регистрация — ниже */
   --auth-card-height: 300px;
@@ -403,8 +402,8 @@ body.auth-page-isolated .main-content {
   height: 100%;
   min-height: 100%;
   background: rgba(22, 22, 22, 0.7);
-  -webkit-backdrop-filter: blur(50px);
-  backdrop-filter: blur(50px);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   border-radius: 20px;
   border-width: 1px;
   border-style: solid;
@@ -524,9 +523,9 @@ body.auth-page-isolated .main-content {
   transition-duration: 200ms;
   transition-timing-function: linear;
   transition-delay: 0s;
-  -webkit-backdrop-filter: blur(50px);
-  backdrop-filter: blur(50px);
-  font-family: 'Poppins', sans-serif;
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  font-family: system-ui, "Segoe UI", sans-serif;
 }
 
 .auth-layout .form-style:focus,
@@ -634,7 +633,7 @@ body.auth-page-isolated .main-content {
     0 8px 32px rgba(31, 38, 135, 0.37),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
   cursor: pointer;
-  font-family: 'Poppins', sans-serif;
+  font-family: system-ui, "Segoe UI", sans-serif;
   width: auto;
   max-width: 200px;
   margin-top: 0;
@@ -790,6 +789,7 @@ body.auth-page-isolated .main-content {
 .telegram-widget-placeholder iframe {
   background: transparent !important;
   color-scheme: only light;
+  max-width: 100%;
 }
 
 /* Firefox специфичные стили - ТОЛЬКО ДЛЯ ВИДЖЕТА */
@@ -829,18 +829,21 @@ body.auth-page-isolated .main-content {
 /* Для экранов меньше 768px */
 @media screen and (max-width: 767px) {
   .auth-layout .auth-container {
-    padding-top: 16px;
-    padding-right: 16px;
-    padding-bottom: 16px;
-    padding-left: 16px;
-    align-items: flex-start;
-    padding-top: 60px;
+    min-height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding-top: max(16px, env(safe-area-inset-top));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    padding-left: max(16px, env(safe-area-inset-left));
   }
  
   .auth-layout .card-3d-wrap {
     width: 100%;
-    max-width: 100%;
-    margin-top: 20px;
+    max-width: 440px;
+    margin-top: 16px;
+    margin-right: auto;
+    margin-left: auto;
   }
  
   .auth-layout .center-wrap {
@@ -916,11 +919,14 @@ body.auth-page-isolated .main-content {
   }
  
   .auth-layout .full-height {
+    width: 100%;
+    min-height: auto;
+    align-items: center;
+    justify-content: center;
     padding-top: 0;
     padding-right: 0;
     padding-bottom: 0;
     padding-left: 0;
-    min-height: auto;
   }
  
   .auth-layout .py-5 {
@@ -956,8 +962,8 @@ body.auth-page-isolated .main-content {
   .auth-layout .card-front, .auth-layout .card-back {
     border-radius: 16px;
     background: rgba(22, 22, 22, 0.7);
-    -webkit-backdrop-filter: blur(30px);
-    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
   }
  
   /* Firefox мобильные фиксы */
@@ -1032,8 +1038,9 @@ body.auth-page-isolated .main-content {
 /* Для горизонтальной ориентации на мобильных */
 @media screen and (max-height: 600px) and (orientation: landscape) {
   .auth-layout .auth-container {
-    align-items: flex-start;
-    padding-top: 60px;
+    align-items: center;
+    justify-content: center;
+    padding-top: max(12px, env(safe-area-inset-top));
   }
  
   .auth-layout .full-height {
@@ -1180,8 +1187,8 @@ body.auth-page-isolated .main-content {
     animation: none !important;
     border-radius: 16px !important;
     background: rgba(22, 22, 22, 0.7) !important;
-    -webkit-backdrop-filter: blur(30px) !important;
-    backdrop-filter: blur(30px) !important;
+    -webkit-backdrop-filter: blur(12px) !important;
+    backdrop-filter: blur(12px) !important;
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2) !important;
   }
 

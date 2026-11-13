@@ -32,9 +32,28 @@
   isolation: isolate;
 }
 
-.auth-loading {
-  color: white;
-  font-size: 1.5rem;
+@media screen and (max-width: 767px) {
+  .auth-layout {
+    overflow-y: auto;
+  }
+
+  .auth-content {
+    min-height: 100%;
+    overflow-y: auto;
+  }
+
+  .auth-content > .page-transition {
+    align-self: flex-start;
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    animation: mauth-enter 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes mauth-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 /* Скрываем основной контент когда активен AuthLayout */

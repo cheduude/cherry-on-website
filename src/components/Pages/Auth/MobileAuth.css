@@ -1,0 +1,250 @@
+.mauth-column {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.auth-layout .mauth {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 120% 42% at 50% 0%, #1a2836 0%, rgba(26, 40, 54, 0) 58%),
+    transparent;
+}
+
+.mauth-logo {
+  display: flex;
+  justify-content: center;
+  margin: 8px 0 32px;
+}
+
+.mauth-logo-link {
+  display: inline-flex;
+  color: inherit;
+  text-decoration: none;
+}
+
+.mauth-modes {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+  margin-bottom: 36px;
+  padding-bottom: 10px;
+}
+
+.mauth-mode {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #b4b4b4;
+  font: inherit;
+  font-weight: 500;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+
+.mauth-mode.is-active {
+  color: #f2f2f2;
+}
+
+.mauth-logo-link:focus-visible,
+.mauth-mode:focus-visible,
+.mauth-pill:focus-visible,
+.mauth-telegram:focus-visible,
+.mauth-quiet:focus-visible,
+.mauth-eye:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: 3px;
+}
+
+.mauth-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 28px;
+  height: 2px;
+  background: #4dabf7;
+}
+
+.mauth-bar.is-ready {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mauth-stage {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+}
+
+.mauth-panel,
+.mauth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  margin: 0;
+}
+
+.mauth-panel[inert] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+}
+
+.mauth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.mauth-field > span,
+.mauth-reset-label {
+  color: #9dc4e8;
+  font-weight: 500;
+  text-align: left;
+}
+
+.mauth-line {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.mauth-field input {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.38);
+  border-radius: 0;
+  outline: none;
+  background-color: transparent;
+  background-image: linear-gradient(#4dabf7, #4dabf7);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 0 1px;
+  color: #eaeaea;
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 0 10px;
+  transition: background-size 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mauth-field input:focus {
+  outline: none;
+  background-size: 100% 1px;
+}
+
+.mauth-field input.mauth-input--toggle {
+  padding-right: 40px;
+}
+
+.mauth-eye {
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  color: #c5d0da;
+  cursor: pointer;
+}
+
+.mauth-pill,
+.mauth-telegram {
+  box-sizing: border-box;
+  height: 48px;
+  width: 100%;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mauth-pill {
+  margin-top: 8px;
+  border: 0;
+  background: #f4f6f8;
+  color: #121417;
+}
+
+.mauth-pill:disabled,
+.mauth-telegram:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mauth-quiet {
+  align-self: center;
+  border: 0;
+  background: transparent;
+  color: #c5d0da;
+  font: inherit;
+  padding: 0 8px;
+  cursor: pointer;
+}
+
+.mauth-reset {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.mauth-reset-label {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.mauth-notice {
+  margin: 0;
+  color: #c5d0da;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.mauth-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 22px 0 16px;
+  color: #b4b4b4;
+  font-size: 13px;
+}
+
+.mauth-or::before,
+.mauth-or::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.mauth-telegram {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  background: #2AABEE;
+  color: #fff;
+}
+
+.mauth-telegram:hover {
+  background: #229ED9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mauth-bar.is-ready,
+  .mauth-field input {
+    transition: none;
+  }
+}
