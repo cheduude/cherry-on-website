@@ -1,6 +1,6 @@
 import type { User } from '../../../types';
 import api from '../../../lib/api';
-import { setAccessToken } from '../../../lib/accessToken';
+import { resumeSessionRestore, setAccessToken } from '../../../lib/accessToken';
 import { resolveAvatarUrl } from '../../../constants/auth';
 
 export interface TelegramUserData {
@@ -136,6 +136,7 @@ const messageOf = (error: unknown): string => {
 
 /** Кладёт access JWT в память вкладки и пробует обновить его через cookie refresh. */
 export const establishSession = async (data: Record<string, unknown>): Promise<void> => {
+  resumeSessionRestore();
   const token = readToken(data);
   if (!token) throw new Error('Сервер не вернул токен авторизации');
 

@@ -2,8 +2,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { jwtDecode } from 'jwt-decode';
 import type { User } from '../types';
-import api, { restoreSession } from '../lib/api';
-import { clearAccessToken, getAccessToken } from '../lib/accessToken';
+import api, { endBrowserSession, restoreSession } from '../lib/api';
+import {
+  getAccessToken,
+  getAuthEpoch,
+  isAuthEpochCurrent,
+  isSessionRestoreSuspended,
+  resumeSessionRestore,
+} from '../lib/accessToken';
 import { resolveAvatarUrl } from '../constants/auth';
 
 interface DecodedToken {
@@ -91,6 +97,9 @@ export const useAuth = (): UseAuthReturn => {
 
   // Обновление данных пользователя из бэкенда
   const refreshUserData = useCallback(async () => {
+    const epoch = getAuthEpoch();
+    if (isSessionRestoreSuspended()) return;
+
     const userId = getUserIdFromToken();
     if (!userId) {
       console.warn('No user ID in token');
@@ -99,6 +108,7 @@ export const useAuth = (): UseAuthReturn => {
 
     try {
       const userData = await fetchUserDetails(userId);
+      if (!isAuthEpochCurrent(epoch) || isSessionRestoreSuspended()) return;
       if (userData) {
         // Сохраняем старые данные из localStorage (чтобы не потерять имя/аватар)
         const oldUserData = readStoredUser() ?? ({} as User);
@@ -145,8 +155,9 @@ export const useAuth = (): UseAuthReturn => {
 
     let cancelled = false;
     void (async () => {
+      const epoch = getAuthEpoch();
       const restored = await restoreSession();
-      if (cancelled) return;
+      if (cancelled || !isAuthEpochCurrent(epoch) || isSessionRestoreSuspended()) return;
 
       if (!restored) {
         localStorage.removeItem('user');
@@ -170,7 +181,7 @@ export const useAuth = (): UseAuthReturn => {
         });
       }
       await refreshUserData();
-      if (!cancelled && globalAuthState.loading) {
+      if (!cancelled && isAuthEpochCurrent(epoch) && !isSessionRestoreSuspended() && globalAuthState.loading) {
         updateGlobalAuthState({
           isAuthenticated: Boolean(getAccessToken()),
           user: globalAuthState.user,
@@ -187,6 +198,7 @@ export const useAuth = (): UseAuthReturn => {
   }, [refreshUserData]);
 
   const login = useCallback(async (userData: User) => {
+    resumeSessionRestore();
     const userId = getUserIdFromToken();
     persistUser(userData);
 
@@ -202,6 +214,7 @@ export const useAuth = (): UseAuthReturn => {
   }, [refreshUserData]);
 
   const signup = useCallback(async (userData: User) => {
+    resumeSessionRestore();
     const userId = getUserIdFromToken();
     persistUser(userData);
 
@@ -216,10 +229,7 @@ export const useAuth = (): UseAuthReturn => {
   }, [refreshUserData]);
 
   const logout = useCallback(() => {
-    // refreshToken в httpOnly cookie, удалять не нужно (очистится на сервере)
-    clearAccessToken();
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('user');
+    endBrowserSession();
 
     updateGlobalAuthState({
       isAuthenticated: false,

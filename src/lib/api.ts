@@ -1,7 +1,15 @@
 // src/lib/api.ts
 import axios from 'axios';
 import { jwtDecode } from 'jwt-decode';
-import { clearAccessToken, getAccessToken, setAccessToken } from './accessToken';
+import {
+  clearAccessToken,
+  getAccessToken,
+  getAuthEpoch,
+  isAuthEpochCurrent,
+  isSessionRestoreSuspended,
+  setAccessToken,
+  suspendSessionRestore,
+} from './accessToken';
 
 const configuredApiUrl = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const API_BASE_URL = configuredApiUrl
@@ -14,7 +22,7 @@ const api = axios.create({
   withCredentials: true,
 });
 
-const isAuthEndpoint = (url = '') => /\/auth\/(login|register|telegram|refresh)\/?$/.test(url);
+const isAuthEndpoint = (url = '') => /\/auth\/(login|register|telegram|refresh|logout)\/?$/.test(url);
 
 // Проверка, истек ли токен
 const isTokenExpired = (token: string): boolean => {
@@ -35,11 +43,18 @@ const refreshToken = async (): Promise<string> => {
   }
   
   refreshPromise = (async () => {
+    const epoch = getAuthEpoch();
     try {
+      if (isSessionRestoreSuspended()) {
+        throw new Error('Session ended');
+      }
       const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {}, {
         withCredentials: true,
       });
       const newToken = response.data?.jwt;
+      if (!isAuthEpochCurrent(epoch) || isSessionRestoreSuspended()) {
+        throw new Error('Session ended');
+      }
       if (typeof newToken !== 'string' || !newToken) {
         throw new Error('Refresh endpoint did not return a JWT');
       }
@@ -68,6 +83,7 @@ api.interceptors.request.use(async (config) => {
       const newToken = await refreshToken();
       config.headers.Authorization = `Bearer ${newToken}`;
     } catch (error) {
+      if (isSessionRestoreSuspended()) throw error;
       clearAccessToken();
       localStorage.removeItem('accessToken');
       localStorage.removeItem('user');
@@ -100,10 +116,12 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);
       } catch (refreshError) {
-        clearAccessToken();
-        localStorage.removeItem('accessToken');
-        localStorage.removeItem('user');
-        window.location.href = '/auth';
+        if (!isSessionRestoreSuspended()) {
+          clearAccessToken();
+          localStorage.removeItem('accessToken');
+          localStorage.removeItem('user');
+          window.location.href = '/auth';
+        }
         return Promise.reject(refreshError);
       }
     }
@@ -112,8 +130,11 @@ api.interceptors.response.use(
   }
 );
 
-/** Поднимает сессию из cookie refresh. Старый accessToken из localStorage переносится в память и стирается. */
+/** Поднимает сессию из cookie refresh. После явного выхода в этой вкладке не вызывается. */
 export const restoreSession = async (): Promise<boolean> => {
+  if (isSessionRestoreSuspended()) return false;
+
+  const epoch = getAuthEpoch();
   const legacy = localStorage.getItem('accessToken');
   if (legacy) {
     setAccessToken(legacy);
@@ -121,16 +142,25 @@ export const restoreSession = async (): Promise<boolean> => {
   }
 
   const current = getAccessToken();
-  if (current && !isTokenExpired(current)) return true;
+  if (current && !isTokenExpired(current) && isAuthEpochCurrent(epoch)) return true;
 
   try {
     await refreshToken();
-    return true;
+    return isAuthEpochCurrent(epoch) && !isSessionRestoreSuspended();
   } catch {
+    if (!isAuthEpochCurrent(epoch) || isSessionRestoreSuspended()) return false;
     clearAccessToken();
     localStorage.removeItem('accessToken');
     return false;
   }
+};
+
+/** Сбрасывает память и просит сервер забыть refresh-cookie. Ошибки сети выход не отменяют. */
+export const endBrowserSession = (): void => {
+  suspendSessionRestore();
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('user');
+  void axios.post(`${API_BASE_URL}/auth/logout`, {}, { withCredentials: true }).catch(() => undefined);
 };
 
 export default api;
