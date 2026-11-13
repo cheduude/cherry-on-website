@@ -4,19 +4,17 @@
   margin-left: 16px;
 }
 
-/* Анимация тряски */
-@keyframes shake {
-  0% { transform: translateX(0) rotate(0deg); }
-  20% { transform: translateX(-2px) rotate(-5deg); }
-  40% { transform: translateX(2px) rotate(5deg); }
-  60% { transform: translateX(-1px) rotate(-3deg); }
-  80% { transform: translateX(1px) rotate(3deg); }
-  100% { transform: translateX(0) rotate(0deg); }
+@keyframes emptyShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
 }
 
-/* Класс для анимации тряски */
-.bellButton.shaking {
-  animation: shake 0.4s ease-in-out;
+.bellButton.shaking .bellIcon,
+.bellButton.hasUnread.shaking .bellIcon,
+.bellButton.hasUnread.active.shaking .bellIcon,
+.bellButton.hasUnread.shaking:hover .bellIcon {
+  animation: emptyShake 0.5s ease;
 }
 
 .bellButton {
@@ -59,12 +57,12 @@
   animation: gentlePulse 1.5s ease-in-out infinite;
 }
 
-.bellButton.hasUnread.active .bellIcon {
+.bellButton.hasUnread.active:not(.shaking) .bellIcon {
   animation: none;
   color: var(--color-accent);
 }
 
-.bellButton.hasUnread:hover .bellIcon {
+.bellButton.hasUnread:hover:not(.shaking) .bellIcon {
   animation: none;
   color: var(--color-accent);
 }
@@ -218,22 +216,12 @@
 }
 
 .emptyIcon {
-  font-size: 2rem;
   display: block;
-  margin-bottom: 8px;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 8px;
+  color: var(--color-text-muted);
   animation: emptyShake 0.5s ease;
-}
-
-@keyframes emptyShake {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-10deg);
-  }
-  75% {
-    transform: rotate(10deg);
-  }
 }
 
 .empty p {
