@@ -53,19 +53,19 @@ export const isTelegramUserData = (value: unknown): value is TelegramUserData =>
   normalizeTelegramUser(value) !== null;
 
 /**
- * Тело POST /auth/telegram по swagger tg_auth.Request:
- * id, firstName, username, photoURL, authDate (строка), hash.
- * last_name в схеме нет, поэтому его не отправляем.
+ * Тело POST /auth/telegram — поля виджета как есть:
+ * id, first_name, last_name, username, photo_url, auth_date (число), hash.
  */
 export const telegramAuthBody = (user: TelegramUserData): Record<string, string | number> => {
   const body: Record<string, string | number> = {
     id: user.id,
-    authDate: String(user.auth_date),
+    auth_date: user.auth_date,
     hash: user.hash,
   };
-  if (user.first_name) body.firstName = user.first_name;
+  if (user.first_name) body.first_name = user.first_name;
+  if (user.last_name) body.last_name = user.last_name;
   if (user.username) body.username = user.username;
-  if (user.photo_url) body.photoURL = user.photo_url;
+  if (user.photo_url) body.photo_url = user.photo_url;
   return body;
 };
 
