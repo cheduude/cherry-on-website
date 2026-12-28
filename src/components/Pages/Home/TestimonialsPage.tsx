@@ -9,7 +9,6 @@ import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
 import { mentionsCertificate } from '../../../lib/vpnProductAccess';
 import { useAuth } from '../../../hooks/useAuth';
 import {
-  REVIEW_SERVICES,
   fetchReviewServiceQuotas,
   incrementLocalReviewsUsed,
   type ReviewService,
@@ -22,8 +21,6 @@ gsap.registerPlugin(ScrollTrigger);
 // Типы для фильтров
 type RatingFilter = 0 | 1 | 2 | 3 | 4 | 5;
 type SortOption = 'date-desc' | 'date-asc' | 'rating-desc' | 'rating-asc';
-
-const AVAILABLE_SERVICES = REVIEW_SERVICES;
 
 const sortOptions = [
   { value: 'date-desc', label: 'Сначала новые' },
@@ -83,14 +80,6 @@ const TestimonialsPage: React.FC = () => {
   const [serviceQuotas, setServiceQuotas] = useState<ServiceReviewQuota[]>([]);
   const [quotasLoading, setQuotasLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
-
-  const serviceFilterOptions = useMemo(
-    () =>
-      canSeeVpnProduct
-        ? AVAILABLE_SERVICES
-        : AVAILABLE_SERVICES.filter((s) => s !== 'Цифровые сертификаты'),
-    [canSeeVpnProduct],
-  );
 
   const reviewableServices = useMemo(
     () =>
