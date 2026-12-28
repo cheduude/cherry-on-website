@@ -1,5 +1,10 @@
-import type { ImgHTMLAttributes } from 'react';
-import { isDefaultAvatar, resolveAvatarUrl } from '../../constants/auth';
+import { useEffect, useState, type ImgHTMLAttributes, type SyntheticEvent } from 'react';
+import {
+  getAvatarMediaKind,
+  getAvatarVideoMime,
+  isDefaultAvatar,
+  resolveAvatarUrl,
+} from '../../constants/auth';
 import './ResolvedAvatar.css';
 
 type ResolvedAvatarProps = {
@@ -9,7 +14,7 @@ type ResolvedAvatarProps = {
   onError?: ImgHTMLAttributes<HTMLImageElement>['onError'];
 };
 
-/** Renders a theme-aware local default silhouette, or a remote/custom avatar image. */
+/** Theme default silhouette, GIF/static image, or looping muted video (TG Premium / mp4). */
 export function ResolvedAvatar({
   avatar,
   alt = 'Аватар',
@@ -17,8 +22,23 @@ export function ResolvedAvatar({
   onError,
 }: ResolvedAvatarProps) {
   const url = resolveAvatarUrl(avatar);
+  const kind = getAvatarMediaKind(url);
+  const [failed, setFailed] = useState(false);
+  const [forceImage, setForceImage] = useState(false);
 
-  if (isDefaultAvatar(url)) {
+  useEffect(() => {
+    setFailed(false);
+    setForceImage(false);
+  }, [url]);
+
+  const mediaClassName = ['resolvedAvatarMedia', className].filter(Boolean).join(' ');
+
+  const handleHardError = (event: SyntheticEvent<HTMLImageElement | HTMLVideoElement>) => {
+    setFailed(true);
+    onError?.(event as SyntheticEvent<HTMLImageElement>);
+  };
+
+  if (failed || kind === 'default' || isDefaultAvatar(url)) {
     return (
       <svg
         className={['avatarThemeDefault', className].filter(Boolean).join(' ')}
@@ -28,7 +48,6 @@ export function ResolvedAvatar({
         focusable="false"
         preserveAspectRatio="xMidYMid meet"
       >
-        {/* Силуэт с полями внутри viewBox — без CSS-padding, чтобы не ломать мобильные размеры */}
         <circle cx="64" cy="48" r="22" fill="currentColor" />
         <path
           d="M30 112c5-22 18-34 34-34s29 12 34 34"
@@ -38,12 +57,31 @@ export function ResolvedAvatar({
     );
   }
 
+  if (kind === 'video' && !forceImage) {
+    return (
+      <video
+        className={mediaClassName}
+        src={url}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="metadata"
+        aria-label={alt}
+        onError={() => setForceImage(true)}
+      >
+        <source src={url} type={getAvatarVideoMime(url)} />
+      </video>
+    );
+  }
+
   return (
     <img
-      className={className}
+      className={mediaClassName}
       src={url}
       alt={alt}
-      onError={onError}
+      decoding="async"
+      onError={handleHardError}
     />
   );
 }

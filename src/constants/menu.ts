@@ -28,6 +28,7 @@ export const MENU_CONFIG = [
     label: 'Панель редактора',
     path: '/editor',
     icon: 'Edit3',
+    roles: ['editor'],
   },
   {
     id: 'support',

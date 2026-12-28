@@ -72,11 +72,11 @@ const App: React.FC = () => {
             }
           />
 
-          {/* Редактор контента (editor и admin) - отдельный маршрут */}
+          {/* Редактор контента — только роль editor */}
           <Route
             path="/editor"
             element={
-              <ProtectedRoute allowedRoles={['editor', 'admin']} redirectTo="/auth">
+              <ProtectedRoute allowedRoles={['editor']} redirectTo="/auth">
                 <React.Suspense fallback={<PageLoader />}>
                   <ContentEditor />
                 </React.Suspense>

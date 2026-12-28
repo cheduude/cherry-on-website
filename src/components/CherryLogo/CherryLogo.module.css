@@ -2,7 +2,7 @@
 .cherryIcon {
   color: #c92a2a;
   opacity: 0.9;
-  transition: transform 0.3s ease, color 0.3s ease;
+  transition: color 0.3s ease;
   animation: popLogo 0.8s ease forwards;
 }
 

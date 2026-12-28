@@ -1,8 +1,9 @@
 // src/pages/Services/Services.tsx
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import styles from './Services.module.css';
 import { useLenisCleanup } from '../../../hooks/useLenisCleanup';
+import { useVpnProductAccess } from '../../../hooks/useVpnProductAccess';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
@@ -12,11 +13,26 @@ import {
   HardDrive,
   Router,
   ShoppingCart,
-  Sparkles,
-  Zap,
-  Globe,
   X,
-  Code
+  Code,
+  Search,
+  Settings,
+  LifeBuoy,
+  BadgeCheck,
+  SlidersHorizontal,
+  Headphones,
+  Wrench,
+  Bot,
+  Globe,
+  Smartphone,
+  Terminal,
+  Network,
+  Gamepad2,
+  MonitorPlay,
+  Package,
+  Wallet,
+  RefreshCw,
+  type LucideIcon,
 } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -48,68 +64,132 @@ const formatDeviceLabel = (count: number) => {
   return `${count} устройств`;
 };
 
+const SERVICE_FEATURES = [
+  'Подбор',
+  'Настройка',
+  'Помощь в обслуживании',
+  'Гарантия',
+] as const;
+
+const FEATURE_ICONS: Record<string, LucideIcon> = {
+  Подбор: Search,
+  Настройка: Settings,
+  'Помощь в обслуживании': LifeBuoy,
+  Гарантия: BadgeCheck,
+  'Подбор оптимальной конфигурации': SlidersHorizontal,
+  'Помощь и поддержка': Headphones,
+  Обслуживание: Wrench,
+  Боты: Bot,
+  'Боты / Чат-боты / Агенты': Bot,
+  Сайты: Globe,
+  Приложения: Smartphone,
+  Скрипты: Terminal,
+  'Настройка параметров': Network,
+  'Оптимизация для игр': Gamepad2,
+  'Оптимизация для стриминга': MonitorPlay,
+  Поддержка: Headphones,
+  'Заказы из-за рубежа': Package,
+  'Пополнение аккаунтов': Wallet,
+  'Продление подписок': RefreshCw,
+  'Сопровождение и Поддержка': LifeBuoy,
+};
+
+const getFeatureIcon = (feature: string): LucideIcon =>
+  FEATURE_ICONS[feature] ?? Settings;
+
 const services = [
   {
     name: 'Цифровые Сертификаты',
     desc: 'Безопасное подключение с гарантией конфиденциальности. Поддержка всех устройств.',
     icon: Shield,
-    features: ['Шифрование трафика', 'Все устройства', '24/7 поддержка'],
+    features: [...SERVICE_FEATURES],
     price: 'по тарифам',
     status: 'active'
   },
   {
-    name: 'VPS',
-    desc: 'Виртуальные серверы с мощным железом и низкой задержкой. Полный root доступ.',
-    icon: Server,
-    features: ['Root доступ', 'SSD/NVMe', 'HDD', 'Linux/Windows', 'DDoS защита'],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  },
-  {
-    name: 'NVMe Диски',
-    desc: 'Облачное хранилище на быстрых NVMe накопителях. Аналог Google Диска с повышенной скоростью.',
-    icon: HardDrive,
-    features: ['Высокая скорость', 'Резервное копирование', 'Общий доступ', 'Шифрование'],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  },
-  {
-    name: 'Настройка сетевого оборудования и сетей',
-    desc: 'Настройка сетевых параметров устройства + цифровой сертификат на год. Оптимизация для игр и стриминга.',
-    icon: Router,
-    features: ['Сертификат на год', 'Настройка', 'Гарантия'],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  },
-  {
-    name: 'Пополнение аккаунтов',
-    desc: 'Steam, ChatGPT, Spotify, Grok и другие сервисы. Моментальное пополнение.',
-    icon: ShoppingCart,
-    features: ['Гарантия', 'Поддержка', 'Безопасно'],
-    price: 'Обсуждаемая цена',
-    status: 'active'
-  },
-  {
     name: 'Разработка под заказ',
-    desc: 'Разработка ботов, сайтов, мобильных приложений и другого программного обеспечения под ваши задачи.',
+    desc: 'Боты, сайты, приложения, скрипты, агенты и чат-боты под ваши задачи.',
     icon: Code,
-    features: ['Боты', 'Сайты', 'Мобильные приложения', 'Индивидуальный подход'],
+    features: ['Боты / Чат-боты / Агенты', 'Сайты', 'Приложения', 'Скрипты'],
     price: 'Обсуждаемая цена',
     status: 'active'
-  }
+  },
+  {
+    name: 'Помощь в пополнении/покупке',
+    desc: 'Steam, Grok, Spotify, Ebay, Amazon и другие сервисы.',
+    icon: ShoppingCart,
+    features: [
+      'Заказы из-за рубежа',
+      'Пополнение аккаунтов',
+      'Продление подписок',
+      'Сопровождение и Поддержка',
+    ],
+    price: 'Обсуждаемая цена',
+    status: 'active'
+  },
+  {
+    name: 'Облачное хранилище',
+    desc: 'Подберем и/или настроим облачное хранилище под ваши задачи. Аналог Google Диска.',
+    icon: HardDrive,
+    features: [...SERVICE_FEATURES],
+    price: 'Обсуждаемая цена',
+    status: 'active'
+  },
+  {
+    name: 'Инфраструктура под ключ',
+    desc: 'Подбор оптимальной конфигурации, настройка, помощь и поддержка, обслуживание.',
+    icon: Server,
+    features: [
+      'Подбор оптимальной конфигурации',
+      'Настройка',
+      'Помощь и поддержка',
+      'Обслуживание',
+    ],
+    price: 'Обсуждаемая цена',
+    status: 'active'
+  },
+  {
+    name: 'Сетевое оборудование',
+    desc: 'Подбор, настройка и не только сетевого оборудования под ваши нужды.',
+    icon: Router,
+    features: [
+      'Настройка',
+      'Оптимизация',
+      'Обслуживание',
+      'Поддержка',
+    ],
+    price: 'Обсуждаемая цена',
+    status: 'active'
+  },
 ];
 
 const Services = () => {
   const location = useLocation();
   useLenisCleanup();
+  const { canSeeVpnProduct } = useVpnProductAccess();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [hasAutoOpened, setHasAutoOpened] = useState(false);
   const [certificatePeriodIndex, setCertificatePeriodIndex] = useState(0);
   const [certificateDeviceCount, setCertificateDeviceCount] = useState<typeof CERTIFICATE_DEVICE_COUNTS[number]>(1);
 
+  const visibleServices = useMemo(() => {
+    return services
+      .map((service, originalIndex) => ({ ...service, originalIndex }))
+      .filter((service) => canSeeVpnProduct || service.name !== 'Цифровые Сертификаты')
+      .map((service) => {
+        if (!canSeeVpnProduct && service.name === 'Сетевое оборудование') {
+          return {
+            ...service,
+            desc: 'Подбор, настройка и не только сетевого оборудования под ваши нужды.',
+          };
+        }
+        return service;
+      });
+  }, [canSeeVpnProduct]);
+
   const selectedCertificatePrice =
     certificateTariffs[certificatePeriodIndex]?.prices[certificateDeviceCount - 1] ?? null;
-  
+
   const isFirstRender = useRef(true);
   const heroRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -120,8 +200,8 @@ const Services = () => {
 
   // Инициализируем массив refs для услуг
   useEffect(() => {
-    serviceRefs.current = serviceRefs.current.slice(0, services.length);
-  }, []);
+    serviceRefs.current = serviceRefs.current.slice(0, visibleServices.length);
+  }, [visibleServices.length]);
 
   // Функция для плавной прокрутки к элементу
   const scrollToElement = useCallback((elementId: string) => {
@@ -172,14 +252,22 @@ const Services = () => {
         const isNewRequest = lastAutoOpenId.current !== `${serviceId}-${timestamp}`;
         
         if (!isNaN(serviceId) && serviceId >= 0 && serviceId < services.length && isRecent && isNewRequest) {
+          if (!canSeeVpnProduct && services[serviceId]?.name === 'Цифровые Сертификаты') {
+            sessionStorage.removeItem('autoOpenServiceId');
+            sessionStorage.removeItem('autoOpenTimestamp');
+            return false;
+          }
+          const visibleIndex = visibleServices.findIndex((s) => s.originalIndex === serviceId);
+          if (visibleIndex < 0) return false;
+
           lastAutoOpenId.current = `${serviceId}-${timestamp}`;
-          setActiveIndex(serviceId);
+          setActiveIndex(visibleIndex);
           setHasAutoOpened(true);
           sessionStorage.removeItem('autoOpenServiceId');
           sessionStorage.removeItem('autoOpenTimestamp');
           
           setTimeout(() => {
-            scrollToElement(`service-${serviceId}`);
+            scrollToElement(`service-${visibleIndex}`);
           }, 300);
           
           return true;
@@ -190,7 +278,7 @@ const Services = () => {
     }
     
     return false;
-  }, [hasAutoOpened, scrollToElement]);
+  }, [hasAutoOpened, scrollToElement, canSeeVpnProduct, visibleServices]);
 
   // Функция переключения
   const toggleService = useCallback((index: number) => {
@@ -368,28 +456,13 @@ const Services = () => {
           <p className={styles.heroSubtitle}>
             Профессиональные решения для вашего комфорта в цифровом мире
           </p>
-
-          <div className={styles.stats}>
-            <div className={styles.stat}>
-              <Zap className={styles.statIcon} />
-              <span>Мгновенная активация</span>
-            </div>
-            <div className={styles.stat}>
-              <Sparkles className={styles.statIcon} />
-              <span>Гарантия качества</span>
-            </div>
-            <div className={styles.stat}>
-              <Globe className={styles.statIcon} />
-              <span>Поддержка 24/7</span>
-            </div>
-          </div>
         </div>
       </section>
 
       {/* Список услуг */}
       <section ref={listRef} className={styles.servicesListSection}>
         <div className={styles.list}>
-          {services.map((service, index) => {
+          {visibleServices.map((service, index) => {
             const Icon = service.icon;
             const isOpen = activeIndex === index;
             const statusText = getStatusText(service.status);
@@ -451,7 +524,7 @@ const Services = () => {
                       {service.desc}
                     </p>
 
-                    {/* Если это Цифровые Сертификаты — конфигуратор срока и устройств */}
+                    {/* Цифровые сертификаты — блок уже отфильтрован по tg_id + vpnPurchaseAllowed */}
                     {isCertificate ? (
                       <div
                         className={styles.certificateConfig}
@@ -521,12 +594,15 @@ const Services = () => {
                       <>
                         {/* Обычные фичи для других услуг */}
                         <div className={styles.features}>
-                          {service.features.map((feature, idx) => (
-                            <div key={idx} className={styles.feature}>
-                              <Sparkles className={styles.featureIcon} />
-                              <span>{feature}</span>
-                            </div>
-                          ))}
+                          {service.features.map((feature, idx) => {
+                            const FeatureIcon = getFeatureIcon(feature);
+                            return (
+                              <div key={idx} className={styles.feature}>
+                                <FeatureIcon className={styles.featureIcon} aria-hidden />
+                                <span>{feature}</span>
+                              </div>
+                            );
+                          })}
                         </div>
 
                         {/* Эти услуги оформляются по согласованию; заказа и оплаты через сайт пока нет. */}

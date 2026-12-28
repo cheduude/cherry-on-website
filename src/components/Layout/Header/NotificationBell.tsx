@@ -3,6 +3,13 @@ import React, { useState, useEffect, useRef } from 'react';
 import styles from './NotificationBell.module.css';
 import { useNotificationStore } from './notificationStore';
 
+const BellIcon: React.FC<{ className?: string }> = ({ className }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+  </svg>
+);
+
 const NotificationBell: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [hasUnread, setHasUnread] = useState(false);
@@ -68,7 +75,7 @@ const NotificationBell: React.FC = () => {
     shakeTimeoutRef.current = setTimeout(() => {
       setIsShaking(false);
       shakeTimeoutRef.current = null;
-    }, 400);
+    }, 500);
   };
 
   const handleBellClick = () => {
@@ -116,10 +123,7 @@ const NotificationBell: React.FC = () => {
         onClick={handleBellClick}
         aria-label="Уведомления"
       >
-        <svg className={styles.bellIcon} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-        </svg>
+        <BellIcon className={styles.bellIcon} />
         {hasUnread && <span className={styles.badge}>{unreadCount > 9 ? '9+' : unreadCount}</span>}
       </button>
 
@@ -136,7 +140,7 @@ const NotificationBell: React.FC = () => {
           <div className={styles.list}>
             {notifications.length === 0 ? (
               <div className={styles.empty}>
-                <span className={styles.emptyIcon}>🔔</span>
+                <BellIcon className={styles.emptyIcon} />
                 <p>Нет уведомлений</p>
               </div>
             ) : (

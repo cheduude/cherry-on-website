@@ -3,7 +3,7 @@ import { AUTH_ROUTES, AUTH_MODES } from '../constants/auth';
 
 export interface User {
   // Обязательные поля (всегда есть)
-  id: number;
+  id: string | number;
   email: string;
   role: 'user' | 'editor' | 'admin';
   
@@ -13,10 +13,9 @@ export interface User {
   displayName?: string;
   avatar?: string;
   token?: string;
-  
-  // // Опциональные поля из кабинета (могут отсутствовать, если пользователь не в кабинете)
-  // currency?: string;
-  // language?: 'ru' | 'en';
+
+  /** Telegram id с бэка (поле tgid / tg_id). Ящик подписки: {tgId}@cherryon.art. 0/null — не привязан. */
+  tgId?: number | null;
 }
 
 export interface DropdownMenuProps {

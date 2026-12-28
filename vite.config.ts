@@ -18,12 +18,14 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 13001,
     strictPort: true,
-    origin: 'http://main.cherryon.art:13001',
+    origin: 'https://main.cherryon.art',
     allowedHosts: ['main.cherryon.art'],
+    // Сайт открыт по HTTPS, Vite слушает HTTP на 13001. Сокет идёт на 443,
+    // иначе браузер поднимает wss://main.cherryon.art:13001 и соединение рвётся.
     hmr: {
       host: 'main.cherryon.art',
-      protocol: 'ws',
-      clientPort: 13001,
+      protocol: 'wss',
+      clientPort: 443,
     },
   },
   resolve: {

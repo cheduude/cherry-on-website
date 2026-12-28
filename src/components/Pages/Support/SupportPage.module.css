@@ -28,14 +28,14 @@
 
 /* ===== ГЕРОЙ ===== */
 .hero {
-  min-height: 50vh;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  padding-top: 60px;
+  padding-top: 72px;
   padding-right: 20px;
-  padding-bottom: 60px;
+  padding-bottom: 12px;
   padding-left: 20px;
   overflow: hidden;
   z-index: 1;
@@ -60,9 +60,9 @@
   text-align: center;
   z-index: 1;
   width: 100%;
-  padding-top: 20px;
+  padding-top: 8px;
   padding-right: 20px;
-  padding-bottom: 20px;
+  padding-bottom: 8px;
   padding-left: 20px;
 }
 
@@ -70,14 +70,14 @@
   font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 800;
   line-height: 1.1;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
   color: var(--color-text);
 }
 
 .heroSubtitle {
   font-size: clamp(0.9rem, 2vw, 1.2rem);
   color: var(--color-text);
-  margin-bottom: 2rem;
+  margin-bottom: 0;
   max-width: 600px;
   margin-left: auto;
   margin-right: auto;
@@ -129,7 +129,7 @@
 }
 
 .primaryButton:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
 }
 
@@ -143,14 +143,14 @@
 
 .secondaryButton:hover {
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
+  transform: none;
 }
 
 /* ===== СТАТИСТИКА ===== */
 .statsSection {
-  padding-top: 40px;
+  padding-top: 12px;
   padding-right: 20px;
-  padding-bottom: 40px;
+  padding-bottom: 28px;
   padding-left: 20px;
 }
 
@@ -692,7 +692,7 @@
 .quickReplyButton:hover:not(:disabled) {
   background: var(--color-glass-hover);
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: var(--shadow-soft);
 }
 
@@ -757,7 +757,7 @@
 
 .scrollToBottomButton:hover {
   opacity: 1;
-  transform: translateY(-2px) scale(1.05);
+  transform: none;
   box-shadow: 0 6px 16px rgba(77, 171, 247, 0.4);
 }
 
@@ -844,7 +844,7 @@
 }
 
 .chatSubmit:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
 }
 
@@ -1202,7 +1202,7 @@
 }
 
 .contactButtonPrimary:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
 }
 
@@ -1216,7 +1216,7 @@
 
 .contactButtonSecondary:hover {
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
+  transform: none;
 }
 
 .buttonIcon {
@@ -1271,7 +1271,7 @@
 .mobileContactLink:hover {
   background: var(--color-glass-hover);
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: var(--shadow-soft);
 }
 
@@ -1318,7 +1318,7 @@
 }
 
 .contactButtonPrimary:hover {
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
 }
 
@@ -1332,18 +1332,18 @@
 
 .contactButtonSecondary:hover {
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: var(--shadow-soft);
 }
 
 /* ===== АДАПТИВНОСТЬ ===== */
 @media (max-width: 1024px) {
   .hero {
-    padding-top: 40px;
+    padding-top: 64px;
     padding-right: 15px;
-    padding-bottom: 40px;
+    padding-bottom: 8px;
     padding-left: 15px;
-    min-height: 45vh;
+    min-height: 0;
   }
   
   .primaryButton,

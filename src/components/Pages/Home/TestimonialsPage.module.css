@@ -28,11 +28,12 @@
   }
   
   .hero {
-    padding: 40px 10px;
+    padding: 52px 10px 8px;
+    min-height: 0;
   }
   
   .heroContent {
-    padding: 10px;
+    padding: 4px 10px;
   }
   
   .statsSection, 
@@ -109,8 +110,8 @@
   }
   
   .hero {
-    min-height: 40vh;
-    padding: 40px 30px;
+    min-height: 0;
+    padding: 56px 30px 12px;
   }
   
   .heroContent {
@@ -199,12 +200,12 @@
    ГЕРОЙ СЕКЦИЯ
    =============================== */
 .hero {
-  min-height: 50vh;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   position: relative;
-  padding: 60px 20px;
+  padding: 72px 20px 16px;
   overflow: hidden;
   width: 100%;
   z-index: 1;
@@ -251,7 +252,7 @@
   text-align: center;
   z-index: 1;
   width: 100%;
-  padding: 20px;
+  padding: 8px 20px;
   margin: 0 auto;
 }
 
@@ -259,7 +260,7 @@
   font-size: clamp(2rem, 5vw, 3.5rem);
   font-weight: 800;
   line-height: 1.1;
-  margin-bottom: 1rem;
+  margin-bottom: 0.5rem;
   color: var(--color-text);
   word-wrap: break-word;
   overflow-wrap: break-word;
@@ -269,7 +270,7 @@
 .heroSubtitle {
   font-size: clamp(0.9rem, 2vw, 1.2rem);
   color: var(--color-text);
-  margin-bottom: 2rem;
+  margin-bottom: 1rem;
   max-width: 600px;
   margin-left: auto;
   margin-right: auto;
@@ -298,23 +299,29 @@
 
 .primaryButton,
 .secondaryButton {
-  padding: 10px 2px;
+  padding: 10px 16px;
   border-radius: 50px;
   font-weight: 600;
   font-size: 0.95rem;
-  text-decoration: none;
-  transition: all 0.3s ease;
-  display: inline-block;
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: box-shadow 0.25s ease, background 0.25s ease, filter 0.25s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
   min-width: 160px;
+  min-height: 44px;
   text-align: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  border: none;
+  border: 2px solid transparent;
   background: none;
   font-family: inherit;
   flex: 1;
   max-width: 200px;
+  box-sizing: border-box;
+  transform: none;
 }
 
 .primaryButton {
@@ -324,21 +331,26 @@
 }
 
 .primaryButton:hover,
-.primaryButton:active {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
+.primaryButton:active,
+.primaryButton:focus-visible {
+  text-decoration: none !important;
+  transform: none;
+  filter: brightness(1.06);
+  box-shadow: 0 8px 28px rgba(102, 126, 234, 0.45);
 }
 
 .secondaryButton {
   background: var(--color-surface);
   color: var(--color-accent);
-  border: 2px solid var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .secondaryButton:hover,
-.secondaryButton:active {
+.secondaryButton:active,
+.secondaryButton:focus-visible {
+  text-decoration: none !important;
+  transform: none;
   background: var(--color-glass-hover);
-  transform: translateY(-3px);
 }
 
 /* ===============================
@@ -500,8 +512,9 @@
   color: var(--color-text);
   font-size: 0.9rem;
   font-weight: 500;
+  line-height: 1.2;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -509,11 +522,12 @@
   text-align: center;
   width: 100%;
   flex: 1;
+  box-sizing: border-box;
 }
 
 .ratingFilterButton:hover {
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .ratingFilterButton.active {
@@ -794,7 +808,7 @@
 .paginationButton:hover:not(:disabled) {
   background: var(--color-accent);
   color: white;
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 4px 12px rgba(77, 171, 247, 0.3);
 }
 
@@ -828,7 +842,7 @@
 
 .paginationPage:hover {
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .paginationPage.active {
@@ -949,7 +963,7 @@
 .resetFiltersButton:hover {
   background: var(--color-accent);
   color: white;
-  transform: translateY(-2px);
+  transform: none;
 }
 
 /* ===============================
@@ -1058,7 +1072,7 @@
   cursor: pointer;
   font-size: 2.2rem;
   line-height: 1;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
   position: relative;
   outline: none;
   min-width: 44px;
@@ -1106,18 +1120,6 @@
   color: #FFD700;
 }
 
-.selectedRating {
-  font-size: 0.9rem;
-  color: var(--color-accent);
-  font-weight: 500;
-  margin-top: 5px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  justify-content: center;
-  text-align: center;
-}
-
 .ratingHint {
   display: flex;
   justify-content: space-between;
@@ -1130,6 +1132,39 @@
 /* ===============================
    ВЫБОР СЕРВИСОВ В ФОРМЕ
    =============================== */
+.reviewGate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--color-text-muted);
+  background: var(--color-surface-alt);
+  border: 1px solid var(--color-glass-border);
+  border-radius: 16px;
+}
+
+.reviewGate p {
+  margin: 0;
+  max-width: 420px;
+  line-height: 1.45;
+}
+
+.formError {
+  margin: 0 0 12px;
+  color: var(--color-danger);
+  font-size: 0.92rem;
+}
+
+.serviceQuota {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
 .servicesSelection {
   margin-top: 10px;
 }
@@ -1159,15 +1194,18 @@
   border-radius: 12px;
   color: var(--color-text);
   font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.3;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
   text-align: center;
   user-select: none;
+  box-sizing: border-box;
 }
 
 .serviceLabel:hover {
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 4px 12px rgba(77, 171, 247, 0.1);
 }
 
@@ -1175,7 +1213,6 @@
   background: rgba(77, 171, 247, 0.1);
   border-color: var(--color-accent);
   color: var(--color-accent);
-  font-weight: 500;
 }
 
 .serviceLabelActive:hover {
@@ -1246,14 +1283,33 @@
   color: white;
   font-size: 1rem;
   font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, filter 0.25s ease;
   min-width: 180px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none !important;
+  box-sizing: border-box;
 }
 
-.submitButton:hover {
-  transform: translateY(-3px);
+.submitButton:hover,
+.submitButton:active,
+.submitButton:focus-visible {
+  text-decoration: none !important;
+  transform: none;
   box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+}
+
+a.submitButton,
+a.submitButton:hover,
+a.submitButton:focus,
+a.submitButton:active,
+a.submitButton:visited {
+  text-decoration: none !important;
+  color: white;
 }
 
 .submitButton:disabled {
@@ -1388,14 +1444,18 @@
   padding: 14px 28px;
   border-radius: 50px;
   font-weight: 600;
-  text-decoration: none;
-  transition: all 0.3s ease;
-  display: inline-block;
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: auto;
   min-width: 160px;
   text-align: center;
   flex: 1;
   max-width: 200px;
+  box-sizing: border-box;
 }
 
 .ctaPrimary {
@@ -1404,9 +1464,11 @@
   box-shadow: 0 8px 25px rgba(25, 118, 210, 0.3);
 }
 
-.ctaPrimary:hover {
+.ctaPrimary:hover,
+.ctaPrimary:focus-visible {
+  text-decoration: none !important;
   background: var(--color-cta-button-hover);
-  transform: translateY(-3px);
+  transform: none;
   box-shadow: 0 12px 35px rgba(25, 118, 210, 0.4);
 }
 
@@ -1416,9 +1478,11 @@
   border: 2px solid var(--color-cta-text);
 }
 
-.ctaSecondary:hover {
+.ctaSecondary:hover,
+.ctaSecondary:focus-visible {
+  text-decoration: none !important;
   background: rgba(255, 255, 255, 0.1);
-  transform: translateY(-3px);
+  transform: none;
 }
 
 /* ===============================
@@ -1428,8 +1492,8 @@
 /* Мелкие мобильные (до 360px) */
 @media (max-width: 360px) {
   .hero {
-    padding: 40px 15px;
-    min-height: 45vh;
+    padding: 52px 15px 8px;
+    min-height: 0;
   }
   
   .heroTitle {
@@ -1620,7 +1684,8 @@
   }
   
   .hero {
-    padding: 50px 20px;
+    padding: 56px 20px 10px;
+    min-height: 0;
   }
   
   .statsContainer {
@@ -1741,8 +1806,8 @@
 /* Мобильные устройства (до 768px) */
 @media (max-width: 768px) {
   .hero {
-    padding: 50px 20px;
-    min-height: 45vh;
+    padding: 56px 20px 10px;
+    min-height: 0;
   }
   
   .heroButtons,
@@ -1923,7 +1988,7 @@
 /* Исправление для iOS Safari */
 @supports (-webkit-touch-callout: none) {
   .hero {
-    min-height: -webkit-fill-available;
+    min-height: 0;
   }
   
   html, body {
@@ -1970,13 +2035,17 @@
   }
   
   .primaryButton:active,
-  .secondaryButton:active,
+  .secondaryButton:active {
+    transform: none;
+    filter: brightness(0.97);
+  }
+
   .seeAllButton:active,
   .allReviewsButton:active,
   .addReviewButton:active,
   .ctaPrimary:active,
   .ctaSecondary:active {
-    transform: translateY(-1px) scale(0.98);
+    transform: scale(0.98);
   }
   
   /* Увеличение touch-целей для мобильных */

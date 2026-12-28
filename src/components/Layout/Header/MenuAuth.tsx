@@ -1,10 +1,9 @@
 // src/components/Layout/Header/MenuAuth.tsx
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../../hooks/useAuth';
 import { MENU_CONFIG } from '../../../constants/menu';
-import { isDefaultAvatar } from '../../../constants/auth';
-import ProfilePanel from './ProfilePanel';
+import ProfilePanel, { type ProfilePanelHandle } from './ProfilePanel';
 import styles from './MenuAuth.module.css';
 import type { MenuAuthProps, MenuItem } from '../../../types';
 import { LogIn } from 'lucide-react';
@@ -14,33 +13,25 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
   const { isAuthenticated, user, logout } = useAuth();
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
-  const [mediaType, setMediaType] = useState<'image' | 'video' | 'gif' | 'unknown'>('image');
+  const avatarButtonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<ProfilePanelHandle>(null);
 
-  // Определяем тип медиа по URL аватара
   useEffect(() => {
-    if (user?.avatar) {
-      const url = user.avatar.toLowerCase();
-      if (url.endsWith('.gif') || url.includes('.gif?')) {
-        setMediaType('gif');
-      } else if (url.endsWith('.mp4') || url.endsWith('.webm') || url.endsWith('.ogg') || 
-                 url.includes('.mp4?') || url.includes('.webm?') || url.includes('.ogg?')) {
-        setMediaType('video');
-      } else {
-        setMediaType('image');
-      }
-    }
+    setAvatarError(false);
   }, [user?.avatar]);
 
-  // Фильтрация пунктов меню
   const getFilteredMenuItems = (): MenuItem[] => {
     if (!isAuthenticated || !user) return [];
-    return MENU_CONFIG.filter(item => {
+    return MENU_CONFIG.filter((item) => {
       if (item.id === 'logout') return false;
-      if (item.adminOnly && item.roles) {
+      if (item.roles?.length) {
         return item.roles.includes(user.role || 'user');
       }
+      if (item.adminOnly) {
+        return user.role === 'admin';
+      }
       return true;
-    }).map(item => ({
+    }).map((item) => ({
       id: item.id,
       label: item.label,
       path: item.path,
@@ -52,7 +43,14 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
 
   const handleLogout = () => {
     logout();
-    setIsPanelOpen(false);
+  };
+
+  const togglePanel = () => {
+    if (isPanelOpen) {
+      panelRef.current?.requestClose();
+    } else {
+      setIsPanelOpen(true);
+    }
   };
 
   const renderAvatar = () => {
@@ -68,93 +66,72 @@ const MenuAuth: React.FC<MenuAuthProps> = ({ isMobile }) => {
       );
     }
 
-    if (isDefaultAvatar(user.avatar)) {
-      return <ResolvedAvatar avatar={user.avatar} alt={alt} className={styles.avatar} />;
-    }
-
-    switch (mediaType) {
-      case 'video':
-        return (
-          <video
-            className={styles.avatar}
-            autoPlay
-            loop
-            muted
-            playsInline
-            onError={() => setAvatarError(true)}
-          >
-            <source src={user.avatar} type="video/mp4" />
-            <source src={user.avatar} type="video/webm" />
-            <source src={user.avatar} type="video/ogg" />
-          </video>
-        );
-      case 'gif':
-      default:
-        return (
-          <ResolvedAvatar
-            avatar={user.avatar}
-            alt={alt}
-            className={styles.avatar}
-            onError={() => setAvatarError(true)}
-          />
-        );
-    }
+    return (
+      <ResolvedAvatar
+        avatar={user.avatar}
+        alt={alt}
+        className={styles.avatar}
+        onError={() => setAvatarError(true)}
+      />
+    );
   };
 
-  // Мобильная версия
+  const panel = (
+    <ProfilePanel
+      ref={panelRef}
+      isOpen={isPanelOpen}
+      onClose={() => setIsPanelOpen(false)}
+      anchorRef={avatarButtonRef}
+      user={user}
+      menuItems={getFilteredMenuItems()}
+      onLogout={handleLogout}
+    />
+  );
+
   if (isMobile) {
     if (isAuthenticated && user) {
       return (
         <div className={styles.navigation}>
           <button
-            onClick={() => setIsPanelOpen(true)}
+            ref={avatarButtonRef}
+            onClick={togglePanel}
             className={styles.mobileAvatarButton}
             aria-label="Открыть профиль"
+            aria-expanded={isPanelOpen}
           >
             {renderAvatar()}
           </button>
-          <ProfilePanel
-            isOpen={isPanelOpen}
-            onClose={() => setIsPanelOpen(false)}
-            user={user}
-            menuItems={getFilteredMenuItems()}
-            onLogout={handleLogout}
-          />
+          {panel}
         </div>
       );
     }
     return (
       <div className={styles.navigation}>
         <Link to="/auth" className={styles.mobileLoginButton} aria-label="Войти">
-          <LogIn size={19} strokeWidth={1.7} className={styles.mobileLoginIcon} />
+          <LogIn size={18} strokeWidth={1.7} className={styles.mobileLoginIcon} />
         </Link>
       </div>
     );
   }
 
-  // Десктопная версия
   return (
     <div className={styles.navigation}>
       {isAuthenticated && user ? (
         <>
           <button
+            ref={avatarButtonRef}
             className={styles.loginButton}
-            onClick={() => setIsPanelOpen(true)}
+            onClick={togglePanel}
             aria-label="Открыть профиль"
+            aria-expanded={isPanelOpen}
           >
             {renderAvatar()}
           </button>
-          <ProfilePanel
-            isOpen={isPanelOpen}
-            onClose={() => setIsPanelOpen(false)}
-            user={user}
-            menuItems={getFilteredMenuItems()}
-            onLogout={handleLogout}
-          />
+          {panel}
         </>
       ) : (
         <Link to="/auth" className={styles.loginButton} aria-label="Войти">
-          <LogIn size={22} strokeWidth={1.7} className={styles.loginIcon} />
+          <LogIn size={18} strokeWidth={1.7} className={styles.loginIcon} />
         </Link>
       )}
     </div>

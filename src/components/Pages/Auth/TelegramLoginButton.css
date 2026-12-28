@@ -1,0 +1,34 @@
+.telegram-login-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  width: 100%;
+  border: 0;
+  border-radius: 999px;
+  background: #2AABEE;
+  color: #fff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.telegram-login-button:hover {
+  background: #229ED9;
+}
+
+.telegram-login-button:focus-visible {
+  outline: 2px solid #4dabf7;
+  outline-offset: 3px;
+}
+
+[data-theme="light"] .telegram-login-button:focus-visible {
+  outline-color: #1971c2;
+}
+
+.telegram-login-button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

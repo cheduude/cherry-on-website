@@ -15,6 +15,39 @@ export const resolveAvatarUrl = (avatar?: string | null): string => {
   return avatar as string;
 };
 
+export type AvatarMediaKind = 'default' | 'image' | 'gif' | 'video';
+
+/** Detect static image / GIF / video avatar by URL (TG Premium often uses mp4/webm). */
+export const getAvatarMediaKind = (avatar?: string | null): AvatarMediaKind => {
+  if (isDefaultAvatar(avatar)) return 'default';
+
+  const url = String(avatar).toLowerCase();
+
+  if (url.includes('.gif')) return 'gif';
+
+  if (
+    url.includes('.mp4') ||
+    url.includes('.webm') ||
+    url.includes('.ogg') ||
+    url.includes('mime=video') ||
+    url.includes('format=mp4') ||
+    url.includes('animated=1') ||
+    url.includes('animated=true') ||
+    (url.includes('telegram') && (url.includes('animated') || url.includes('/video')))
+  ) {
+    return 'video';
+  }
+
+  return 'image';
+};
+
+export const getAvatarVideoMime = (avatar: string): string => {
+  const url = avatar.toLowerCase();
+  if (url.includes('.webm')) return 'video/webm';
+  if (url.includes('.ogg')) return 'video/ogg';
+  return 'video/mp4';
+};
+
 // Маршруты аутентификации
 export const AUTH_ROUTES = {
   LOGIN: '/auth',

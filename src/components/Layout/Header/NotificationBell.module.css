@@ -4,19 +4,17 @@
   margin-left: 16px;
 }
 
-/* Анимация тряски */
-@keyframes shake {
-  0% { transform: translateX(0) rotate(0deg); }
-  20% { transform: translateX(-2px) rotate(-5deg); }
-  40% { transform: translateX(2px) rotate(5deg); }
-  60% { transform: translateX(-1px) rotate(-3deg); }
-  80% { transform: translateX(1px) rotate(3deg); }
-  100% { transform: translateX(0) rotate(0deg); }
+@keyframes emptyShake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-10deg); }
+  75% { transform: rotate(10deg); }
 }
 
-/* Класс для анимации тряски */
-.bellButton.shaking {
-  animation: shake 0.4s ease-in-out;
+.bellButton.shaking .bellIcon,
+.bellButton.hasUnread.shaking .bellIcon,
+.bellButton.hasUnread.active.shaking .bellIcon,
+.bellButton.hasUnread.shaking:hover .bellIcon {
+  animation: emptyShake 0.5s ease;
 }
 
 .bellButton {
@@ -59,12 +57,12 @@
   animation: gentlePulse 1.5s ease-in-out infinite;
 }
 
-.bellButton.hasUnread.active .bellIcon {
+.bellButton.hasUnread.active:not(.shaking) .bellIcon {
   animation: none;
   color: var(--color-accent);
 }
 
-.bellButton.hasUnread:hover .bellIcon {
+.bellButton.hasUnread:hover:not(.shaking) .bellIcon {
   animation: none;
   color: var(--color-accent);
 }
@@ -139,22 +137,36 @@
 }
 
 /* Адаптация для мобильных */
-@media (max-width: 768px) {
+@media (max-width: 768px), (max-height: 520px) {
   .dropdown {
     position: fixed;
-    top: 56px;
-    right: 16px;
-    left: 16px;
-    width: auto;
+    top: max(56px, env(safe-area-inset-top));
+    right: max(12px, env(safe-area-inset-right));
+    left: auto;
+    width: min(420px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     max-width: none;
+    max-height: calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     transform-origin: top right;
+    display: flex;
+    flex-direction: column;
   }
-  
+
+  .header {
+    flex-shrink: 0;
+  }
+
+  .list {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 768px) {
   .bellButton {
     width: 44px;
     height: 44px;
   }
-  
+
   .bellIcon {
     width: 22px;
     height: 22px;
@@ -192,8 +204,9 @@
 }
 
 .list {
-  max-height: 400px;
+  max-height: min(400px, calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .empty {
@@ -203,22 +216,12 @@
 }
 
 .emptyIcon {
-  font-size: 2rem;
   display: block;
-  margin-bottom: 8px;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 8px;
+  color: var(--color-text-muted);
   animation: emptyShake 0.5s ease;
-}
-
-@keyframes emptyShake {
-  0%, 100% {
-    transform: rotate(0deg);
-  }
-  25% {
-    transform: rotate(-10deg);
-  }
-  75% {
-    transform: rotate(10deg);
-  }
 }
 
 .empty p {
@@ -279,7 +282,6 @@
   justify-content: center;
   font-size: 1rem;
   flex-shrink: 0;
-  transition: transform 0.2s ease;
 }
 
 .notificationItem:hover .notificationIcon {
@@ -294,15 +296,20 @@
 .notificationHeader {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 2px 8px;
   margin-bottom: 4px;
+  min-width: 0;
 }
 
 .notificationTitle {
+  flex: 1 1 8em;
+  min-width: 0;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-text);
+  overflow-wrap: anywhere;
 }
 
 .notificationTime {
@@ -316,6 +323,7 @@
   color: var(--color-text-muted);
   margin: 0;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .removeButton {

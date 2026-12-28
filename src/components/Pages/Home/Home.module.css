@@ -181,7 +181,6 @@ body {
 
 .primaryButton:hover,
 .primaryButton:active {
-  transform: translateY(-3px);
   box-shadow: 0 15px 40px rgba(102, 126, 234, 0.4);
 }
 
@@ -328,6 +327,47 @@ body {
   margin-bottom: 0;
   margin-left: 0;
   background: none;
+}
+
+/* Hero скрыт — услуги сразу под шапкой, компактные карточки без описания */
+.servicesAsHero {
+  padding-top: 88px;
+  padding-bottom: 72px;
+}
+
+.servicesAsHero .serviceCardInner {
+  padding-top: 28px;
+  padding-right: 24px;
+  padding-bottom: 28px;
+  padding-left: 24px;
+  min-height: 0;
+}
+
+.servicesAsHero .serviceTitle {
+  margin-bottom: 1.25rem;
+}
+
+.serviceIconWrapper {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 1rem;
+  background: none;
+  padding-top: 0;
+  padding-right: 0;
+  padding-bottom: 0;
+  padding-left: 0;
+  border: none;
+  border-radius: 0;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.serviceIcon {
+  width: 28px;
+  height: 28px;
+  color: var(--color-accent);
 }
 
 .servicesGrid {
@@ -581,7 +621,6 @@ body {
 .seeAllButton:hover {
   /* background: var(--color-home-seeall-btn-hover-bg);
   color: var(--color-home-seeall-btn-hover-text); */
-  transform: translateY(-3px);
   box-shadow: var(--shadow-soft);
 }
 
@@ -769,7 +808,6 @@ body {
 
 .allReviewsButton:hover,
 .allReviewsButton:active {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-soft);
 }
 
@@ -799,7 +837,6 @@ body {
 
 .addReviewButton:hover,
 .addReviewButton:active {
-  transform: translateY(-3px);
   box-shadow: var(--shadow-soft);
 }
 
@@ -910,7 +947,6 @@ font-size: 0.75rem;
 }
 
 .addFirstReviewButton:hover {
-  transform: translateY(-2px);
   box-shadow: 0 5px 15px rgba(77, 171, 247, 0.3);
 }
 
@@ -1293,20 +1329,11 @@ font-size: 0.75rem;
     transform: scale(0.98);
   }
   
-  .primaryButton:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  
-  .seeAllButton:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  
-  .allReviewsButton:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  
+  .primaryButton:active,
+  .seeAllButton:active,
+  .allReviewsButton:active,
   .addReviewButton:active {
-    transform: translateY(-1px) scale(0.98);
+    transform: scale(0.98);
   }
 }
 

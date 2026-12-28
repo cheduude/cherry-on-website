@@ -67,7 +67,7 @@
 }
 
 .saveButton:hover:not(:disabled) {
-  transform: translateY(-2px);
+  transform: none;
   box-shadow: 0 4px 12px rgba(139, 92, 246, 0.4);
 }
 
@@ -128,7 +128,7 @@
 .pageBtn:hover {
   background: var(--color-surface-alt);
   border-color: var(--color-accent);
-  transform: translateY(-2px);
+  transform: none;
 }
 
 .pageBtn.active {
